@@ -1576,20 +1576,24 @@
     }
   },
   "appearance": {
-    "title": "Görünüş",
-    "subtitle": "Ordler sizin üçün necə görünür. Seçim bütün cihazlarınızda saxlanılır.",
+    "title": "Dil və görünüş",
+    "subtitle": "Diliniz və Ordler-in görünüşü. Seçim bütün cihazlarınızda saxlanılır.",
     "theme": "Mövzu",
     "themes": {
       "system": "Sistemdəki kimi",
       "light": "Açıq",
       "dark": "Tünd"
     },
-    "diagramsHint": "Diaqramlar və lövhələr hamıya eyni görünsün deyə həmişə açıq qalır."
+    "diagramsHint": "Diaqramlar və lövhələr hamıya eyni görünsün deyə həmişə açıq qalır.",
+    "languageDefault": "Təşkilatdakı kimi ({language})",
+    "languageHint": "Dərhal tətbiq olunur, Ordler-in sizə göndərdiyi məktublara da.",
+    "openSettings": "Parametrlər"
   },
   "help": {
     "title": "Kömək",
     "comingSoon": "Video tezliklə əlavə olunacaq",
     "sections": {
+      "account": "Hesabınız",
       "requests": "Sorğular və təsdiqlər",
       "work": "Tapşırıqlar",
       "knowledge": "Viki və lövhələr",
@@ -1613,7 +1617,11 @@
       "cycle-progress": "Dövrün gedişatını izlə",
       "cycle-board-assignee": "Dövr lövhəsində bir icraçının tapşırıqlarını göstər",
       "mcp-connect-claude": "Claude-u Ordler-ə qoşmaq",
-      "mcp-token": "Claude Code və digər MCP müştəriləri üçün token yaratmaq"
+      "mcp-token": "Claude Code və digər MCP müştəriləri üçün token yaratmaq",
+      "language-change": "İnterfeysin dilini dəyişmək"
+    },
+    "steps": {
+      "language-change": "1. Yan paneldə aşağıda adınıza klikləyin.\n2. “Dil və görünüş” bölməsini açın.\n3. “Dil” sahəsində English, Русский, Deutsch və ya Azərbaycanca seçin.\nHələ daxil olmamısınız? Giriş formasının altındakı dil siyahısından seçin."
     }
   }
 }

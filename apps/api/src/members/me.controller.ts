@@ -24,10 +24,11 @@ export class MeController {
   @Patch('preferences')
   async preferences(@Body() body: unknown, @Req() request: OrdlerRequest) {
     const input = parseBody(mePreferencesSchema, body);
-    await this.ctx.db
-      .update(members)
-      .set({ theme: input.theme === 'system' ? null : input.theme })
-      .where(eq(members.id, request.member!.id));
+    const changes: Partial<typeof members.$inferInsert> = {};
+    // Only the fields sent change, so the theme and language pickers never overwrite each other.
+    if (input.theme !== undefined) changes.theme = input.theme === 'system' ? null : input.theme;
+    if (input.locale !== undefined) changes.locale = input.locale;
+    await this.ctx.db.update(members).set(changes).where(eq(members.id, request.member!.id));
     return this.me(request);
   }
 }

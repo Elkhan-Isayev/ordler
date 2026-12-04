@@ -108,6 +108,40 @@ describe('sessions and /api/me', () => {
     expect((await me()).member.theme).toBe('system');
   });
 
+  it('stores the language preference without touching the theme', async () => {
+    const cookie = await setupOwner();
+    const me = async () => (await inject({ method: 'GET', url: '/api/me', cookie })).json();
+    const patch = (payload: object) =>
+      inject({ method: 'PATCH', url: '/api/me/preferences', cookie, payload });
+    await patch({ theme: 'dark' });
+
+    const az = await patch({ locale: 'az' });
+    expect(az.statusCode).toBe(200);
+    expect(az.json().member).toMatchObject({ locale: 'az', theme: 'dark' });
+    expect((await me()).member.locale).toBe('az');
+
+    await patch({ theme: 'light' });
+    expect((await me()).member).toMatchObject({ locale: 'az', theme: 'light' });
+
+    // null hands the choice back to the organization's default language.
+    await patch({ locale: null });
+    expect((await me()).member.locale).toBeNull();
+  });
+
+  it('rejects unsupported languages and empty preference changes', async () => {
+    const cookie = await setupOwner();
+    const patch = (payload: object) =>
+      inject({ method: 'PATCH', url: '/api/me/preferences', cookie, payload });
+    expect((await patch({ locale: 'fr' })).statusCode).toBe(400);
+    expect((await patch({})).statusCode).toBe(400);
+    const anonymous = await inject({
+      method: 'PATCH',
+      url: '/api/me/preferences',
+      payload: { locale: 'ru' },
+    });
+    expect(anonymous.statusCode).toBe(401);
+  });
+
   it('rejects unknown themes and anonymous preference changes', async () => {
     const cookie = await setupOwner();
     const invalid = await inject({

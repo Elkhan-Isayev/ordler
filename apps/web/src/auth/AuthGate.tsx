@@ -1,4 +1,5 @@
 import {
+  isLocale,
   resolveLocale,
   type DatabaseProbeError,
   type Locale,
@@ -17,6 +18,7 @@ import { Card } from './form.js';
 import { SetupWizard } from './SetupWizard.js';
 import { SignInPage } from './SignInPage.js';
 import { applyTheme } from '../theme/theme.js';
+import { rememberLocale, showLocale, storedLocale } from '../i18n/language.js';
 
 type GateState =
   | { kind: 'loading' }
@@ -63,13 +65,15 @@ export function AuthGate({
 
   const enterApp = useCallback(
     (me: MeResponse) => {
+      // The saved choice follows the member; without one, a pick made on this device (for
+      // example on the sign-in page) still beats the organization default.
+      if (me.member.locale && isLocale(me.member.locale)) rememberLocale(me.member.locale);
       const locale = resolveLocale({
-        userPreference: me.member.locale,
+        userPreference: me.member.locale ?? storedLocale(),
         instanceDefault: me.workspace.defaultLocale,
         acceptLanguage: browserLocale,
       });
-      void i18n.changeLanguage(locale);
-      document.documentElement.lang = locale;
+      showLocale(i18n, locale);
       applyTheme(me.member.theme);
       setState({ kind: 'app', me });
     },

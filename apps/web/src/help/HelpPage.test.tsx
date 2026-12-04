@@ -66,6 +66,17 @@ describe('HelpPage', () => {
     for (const topic of HELP_TOPICS) expect(document.getElementById(topic.id)).not.toBeNull();
   });
 
+  it('explains in writing how to change the interface language', async () => {
+    await renderHelp('az');
+    const account = screen.getByRole('region', { name: 'Hesabınız' });
+    const card = within(account).getByRole('article', { name: 'İnterfeysin dilini dəyişmək' });
+    expect(card).toHaveTextContent('Dil və görünüş');
+    // Language names stay endonyms, so they can be found from any UI language.
+    for (const name of ['English', 'Русский', 'Deutsch', 'Azərbaycanca']) {
+      expect(card).toHaveTextContent(name);
+    }
+  });
+
   it('speaks the member language', async () => {
     await renderHelp('ru');
     expect(screen.getByRole('heading', { level: 1, name: 'Справка' })).toBeInTheDocument();

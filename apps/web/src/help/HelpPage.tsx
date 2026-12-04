@@ -79,6 +79,11 @@ function TopicCard({ topic }: { topic: HelpTopic }) {
         <Icon aria-hidden size={16} strokeWidth={1.75} className="shrink-0 opacity-80" />
         {title}
       </h3>
+      {topic.steps && (
+        <p className="-mt-1 px-3 pb-3 text-xs whitespace-pre-line text-ink-muted">
+          {t(`help.steps.${topic.id}`)}
+        </p>
+      )}
     </article>
   );
 }

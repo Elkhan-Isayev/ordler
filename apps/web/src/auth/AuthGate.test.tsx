@@ -10,6 +10,7 @@ import { AuthGate, takeAuthError } from './AuthGate.js';
 afterEach(() => {
   vi.unstubAllGlobals();
   window.history.replaceState(null, '', '/');
+  window.localStorage.clear();
 });
 
 describe('AuthGate', () => {
@@ -122,6 +123,32 @@ describe('AuthGate', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Выйти' }));
     await waitFor(() => expect(calls.some((c) => c.path === '/api/auth/sign-out')).toBe(true));
     expect(await screen.findByRole('heading', { name: 'Вход в Ordler' })).toBeInTheDocument();
+  });
+
+  it('keeps a language picked on this device over the workspace default', async () => {
+    window.localStorage.setItem('ordler.locale', 'az');
+    mockApi({
+      'GET /api/setup/status': () => ({ json: { setupRequired: false } }),
+      'GET /api/me': () => ({ json: ME }),
+    });
+    await renderWithI18n(<AuthGate browserLocale="az" />, 'az');
+    expect(
+      await screen.findByRole('heading', { name: 'Ordler-ə xoş gəlmisiniz' }),
+    ).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('az');
+  });
+
+  it("opens in the member's saved language and remembers it on this device", async () => {
+    window.localStorage.setItem('ordler.locale', 'az');
+    mockApi({
+      'GET /api/setup/status': () => ({ json: { setupRequired: false } }),
+      'GET /api/me': () => ({ json: { ...ME, member: { ...ME.member, locale: 'de' } } }),
+    });
+    await renderWithI18n(<AuthGate browserLocale="en" />);
+    expect(
+      await screen.findByRole('heading', { name: 'Willkommen bei Ordler' }),
+    ).toBeInTheDocument();
+    expect(window.localStorage.getItem('ordler.locale')).toBe('de');
   });
 
   it('shows a connection error when the API is unreachable', async () => {

@@ -5,7 +5,10 @@ import { ME, mockApi } from '../test/api-mock.js';
 import { renderWithI18n } from '../test/render.js';
 import { SignInPage } from './SignInPage.js';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.localStorage.clear();
+});
 
 const strategies =
   (...kinds: string[]) =>
@@ -14,6 +17,24 @@ const strategies =
   });
 
 describe('SignInPage', () => {
+  it('switches the language before sign-in and remembers it on this device', async () => {
+    mockApi({ 'GET /api/auth/strategies': strategies('local') });
+    await renderWithI18n(<SignInPage onSignedIn={vi.fn()} />, 'ru');
+    expect(await screen.findByRole('heading', { name: 'Вход в Ordler' })).toBeInTheDocument();
+    // The English word stays in the label, so it can be found from a language one cannot read.
+    const picker = screen.getByRole('combobox', { name: 'Язык (Language)' });
+    expect(
+      within(picker)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['English', 'Русский', 'Deutsch', 'Azərbaycanca']);
+
+    await userEvent.selectOptions(picker, 'Azərbaycanca');
+    expect(await screen.findByRole('heading', { name: 'Ordler-ə daxil olun' })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('az');
+    expect(window.localStorage.getItem('ordler.locale')).toBe('az');
+  });
+
   it('renders only the enabled strategies', async () => {
     mockApi({ 'GET /api/auth/strategies': strategies('local', 'google') });
     await renderWithI18n(<SignInPage onSignedIn={vi.fn()} />);

@@ -1,7 +1,16 @@
-import type { MeResponse, PublicStrategy } from '@ordler/shared';
+import {
+  isLocale,
+  SOURCE_LOCALE,
+  type Locale,
+  type MeResponse,
+  type PublicStrategy,
+} from '@ordler/shared';
+import { Languages } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, oauthStartUrl } from '../api/client.js';
+import { LanguageSelect } from '../i18n/LanguageSelect.js';
+import { rememberLocale, showLocale } from '../i18n/language.js';
 import { errorKey, isKnownErrorCode } from './errors.js';
 import { Card, FormError, PrimaryButton, TextField } from './form.js';
 import { StrategyIcon } from './provider-icons.js';
@@ -76,7 +85,29 @@ export function SignInPage({
               section,
             ],
       )}
+      <SignInLanguage />
     </Card>
+  );
+}
+
+/** Lets people pick their language before they can reach Settings (SPEC §11). */
+function SignInLanguage() {
+  const { i18n } = useTranslation();
+  const current: Locale = isLocale(i18n.language) ? i18n.language : SOURCE_LOCALE;
+  return (
+    <div className="flex items-center justify-center gap-2 border-t border-line pt-4 text-ink-faint">
+      <Languages aria-hidden size={16} />
+      <LanguageSelect
+        id="sign-in-locale"
+        value={current}
+        onChange={(locale) => {
+          if (!locale) return;
+          rememberLocale(locale);
+          showLocale(i18n, locale);
+        }}
+        className="py-1 text-xs"
+      />
+    </div>
   );
 }
 

@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from '../router.js';
 
+// Language and theme come first: every member needs them, tokens only power users.
 const TABS = [
+  { href: '/settings/appearance', key: 'appearance.title' },
   { href: '/settings/tokens', key: 'tokens.title' },
   { href: '/settings/out-of-office', key: 'outOfOffice.title' },
   { href: '/settings/slack', key: 'slack.title' },
-  { href: '/settings/appearance', key: 'appearance.title' },
 ] as const;
 
 /** Personal settings pages, side by side. */
