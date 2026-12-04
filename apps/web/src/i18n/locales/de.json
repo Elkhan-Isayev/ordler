@@ -1576,20 +1576,24 @@
     }
   },
   "appearance": {
-    "title": "Darstellung",
-    "subtitle": "So sieht Ordler für Sie aus. Die Auswahl gilt auf all Ihren Geräten.",
+    "title": "Sprache und Darstellung",
+    "subtitle": "Ihre Sprache und wie Ordler aussieht. Die Auswahl gilt auf all Ihren Geräten.",
     "theme": "Design",
     "themes": {
       "system": "Wie im System",
       "light": "Hell",
       "dark": "Dunkel"
     },
-    "diagramsHint": "Diagramme und Whiteboards bleiben immer hell, damit sie für alle gleich aussehen."
+    "diagramsHint": "Diagramme und Whiteboards bleiben immer hell, damit sie für alle gleich aussehen.",
+    "languageDefault": "Standard der Organisation ({language})",
+    "languageHint": "Gilt sofort, auch für die E-Mails, die Ordler Ihnen sendet.",
+    "openSettings": "Einstellungen"
   },
   "help": {
     "title": "Hilfe",
     "comingSoon": "Video folgt in Kürze",
     "sections": {
+      "account": "Ihr Konto",
       "requests": "Anfragen und Genehmigungen",
       "work": "Aufgaben",
       "knowledge": "Wiki und Whiteboards",
@@ -1613,7 +1617,11 @@
       "cycle-progress": "Den Fortschritt eines Zyklus verfolgen",
       "cycle-board-assignee": "Auf dem Zyklus-Board nur die Issues einer Person zeigen",
       "mcp-connect-claude": "Claude mit Ordler verbinden",
-      "mcp-token": "Ein Token für Claude Code und andere MCP-Clients erstellen"
+      "mcp-token": "Ein Token für Claude Code und andere MCP-Clients erstellen",
+      "language-change": "Sprache der Oberfläche ändern"
+    },
+    "steps": {
+      "language-change": "1. Klicken Sie unten in der Seitenleiste auf Ihren Namen.\n2. Öffnen Sie „Sprache und Darstellung“.\n3. Wählen Sie unter „Sprache“ English, Русский, Deutsch oder Azərbaycanca.\nNoch nicht angemeldet? Nutzen Sie die Sprachliste unter dem Anmeldeformular."
     }
   }
 }

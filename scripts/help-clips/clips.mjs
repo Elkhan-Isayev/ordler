@@ -34,6 +34,26 @@ function pkce() {
 
 export const CLIPS = [
   {
+    id: 'language-change',
+    user: 'sam',
+    start: () => '/my-requests',
+    async run(ui) {
+      const { page } = ui;
+      await ui.click(page.getByRole('link', { name: 'Sam Lee' }));
+      // By id: the label changes language together with the page.
+      const picker = page.locator('#settings-locale');
+      await ui.select(picker, 'Azərbaycanca');
+      await page.getByRole('heading', { name: 'Dil və görünüş' }).waitFor();
+      await ui.pause(1200);
+      await ui.select(picker, 'Deutsch');
+      await ui.pause(1200);
+      await ui.select(picker, 'Русский');
+      await ui.pause(1500);
+      // Back to the organization default, so later clips of this member stay in English.
+      await picker.selectOption({ index: 0 });
+    },
+  },
+  {
     id: 'request-other-department',
     user: 'sam',
     start: () => '/my-requests',

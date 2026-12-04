@@ -108,8 +108,8 @@ export function App({ me, onSignOut }: { me: MeResponse; onSignOut: () => void }
         footer={
           <div className="flex items-center justify-between gap-2 px-2">
             <Link
-              href="/settings/tokens"
-              title={t('tokens.title')}
+              href="/settings/appearance"
+              title={t('appearance.openSettings')}
               className="truncate text-ink hover:underline"
             >
               {me.member.name}
@@ -210,7 +210,7 @@ export function App({ me, onSignOut }: { me: MeResponse; onSignOut: () => void }
         ) : path === '/settings/appearance' ? (
           <div className="flex flex-col">
             <SettingsTabs path={path} />
-            <AppearancePage />
+            <AppearancePage defaultLocale={me.workspace.defaultLocale} />
           </div>
         ) : path === '/inbox' ? (
           <InboxPage memberId={me.member.id} />

@@ -1576,20 +1576,24 @@
     }
   },
   "appearance": {
-    "title": "Appearance",
-    "subtitle": "How Ordler looks for you. The choice follows you to every device.",
+    "title": "Language and appearance",
+    "subtitle": "Your language and how Ordler looks. The choice follows you to every device.",
     "theme": "Theme",
     "themes": {
       "system": "System",
       "light": "Light",
       "dark": "Dark"
     },
-    "diagramsHint": "Diagrams and whiteboards always stay light, so they look the same to everyone."
+    "diagramsHint": "Diagrams and whiteboards always stay light, so they look the same to everyone.",
+    "languageDefault": "Organization default ({language})",
+    "languageHint": "Applies at once, also to the emails Ordler sends you.",
+    "openSettings": "Settings"
   },
   "help": {
     "title": "Help",
     "comingSoon": "Video coming soon",
     "sections": {
+      "account": "Your account",
       "requests": "Requests and approvals",
       "work": "Issues",
       "knowledge": "Wiki and whiteboards",
@@ -1613,7 +1617,11 @@
       "cycle-progress": "Follow the progress of a cycle",
       "cycle-board-assignee": "Show one person's issues on the cycle board",
       "mcp-connect-claude": "Connect Claude to Ordler",
-      "mcp-token": "Create a token for Claude Code and other MCP clients"
+      "mcp-token": "Create a token for Claude Code and other MCP clients",
+      "language-change": "Change the interface language"
+    },
+    "steps": {
+      "language-change": "1. Click your name at the bottom of the sidebar.\n2. Open “Language and appearance”.\n3. Pick English, Русский, Deutsch or Azərbaycanca under “Language”.\nNot signed in yet? Use the language list under the sign-in form."
     }
   }
 }

@@ -8,6 +8,7 @@ import {
   Inbox,
   IterationCw,
   KeyRound,
+  Languages,
   ListFilter,
   ListPlus,
   Network,
@@ -20,7 +21,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-export type HelpSection = 'requests' | 'work' | 'knowledge' | 'agents';
+export type HelpSection = 'account' | 'requests' | 'work' | 'knowledge' | 'agents';
 
 export interface HelpTopic {
   /** Anchor on /help and the clip's file name; titles live under `help.topics.<id>`. */
@@ -29,15 +30,18 @@ export interface HelpTopic {
   icon: LucideIcon;
   /** Recorded by scripts/help-clips; a missing file shows "coming soon" instead. */
   clip?: string;
+  /** Written steps under the clip (`help.steps.<id>`), for tasks people must find unaided. */
+  steps?: boolean;
 }
 
-export const HELP_SECTIONS: HelpSection[] = ['requests', 'work', 'knowledge', 'agents'];
+export const HELP_SECTIONS: HelpSection[] = ['account', 'requests', 'work', 'knowledge', 'agents'];
 
 /** Served from apps/web/public/help, so clips ship inside the image and work offline. */
 const clip = (id: string) => `/help/${id}.webm`;
 
 export const HELP_TOPICS: HelpTopic[] = (
   [
+    { id: 'language-change', section: 'account', icon: Languages, steps: true },
     { id: 'request-other-department', section: 'requests', icon: Send },
     { id: 'request-receive', section: 'requests', icon: Inbox },
     { id: 'request-several-departments', section: 'requests', icon: Network },
