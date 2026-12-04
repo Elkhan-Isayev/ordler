@@ -24,6 +24,12 @@ services:
       # Optional: configure the database here instead of on the install page.
       DATABASE_URL: ${DATABASE_URL:-}
       DB_SSL: ${DB_SSL:-disable}
+      # Optional read replica (standby) for boards, lists and search; see ADR 0021.
+      # It can also be set in Administration → Database.
+      # DATABASE_REPLICA_URL: ${DATABASE_REPLICA_URL:-}
+      # DB_REPLICA_SSL: ${DB_REPLICA_SSL:-disable}
+      # DB_REPLICA_ENABLED: ${DB_REPLICA_ENABLED:-false}
+      # DB_REPLICA_MAX_LAG_SECONDS: ${DB_REPLICA_MAX_LAG_SECONDS:-5}
       # Optional: a fixed install token instead of the random one in the log.
       ORDLER_INSTALL_TOKEN: ${ORDLER_INSTALL_TOKEN:-}
     volumes:

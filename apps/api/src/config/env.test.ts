@@ -207,7 +207,88 @@ describe('version and update check', () => {
   });
 });
 
+describe('loadConfig: read replica', () => {
+  it('has no replica by default, so behaviour is unchanged', () => {
+    const config = loadConfig({ DATABASE_URL: 'postgres://u:p@h/db', ENCRYPTION_KEY: KEY });
+    expect(config.replica).toEqual({ enabled: false, maxLagSeconds: 5, poolMax: 20 });
+  });
+
+  it('reads discrete replica variables and mounted secrets, configured but disabled', () => {
+    const files: Record<string, string> = {
+      '/run/secrets/replica-pass': 'r3plica\n',
+      '/run/secrets/rds-ca.pem': RDS_CA,
+    };
+    const config = loadConfig(
+      {
+        DB_HOST: 'primary',
+        DB_REPLICA_HOST: 'reader',
+        DB_REPLICA_NAME: 'ordler',
+        DB_REPLICA_USER: 'reader',
+        DB_REPLICA_PASS_FILE: '/run/secrets/replica-pass',
+        DB_REPLICA_SSL: 'verify-full',
+        DB_REPLICA_SSL_CA_FILE: '/run/secrets/rds-ca.pem',
+        DB_REPLICA_POOL_MAX: '7',
+        DB_REPLICA_MAX_LAG_SECONDS: '2.5',
+        ENCRYPTION_KEY: KEY,
+      },
+      (path) => files[path] ?? '',
+    );
+    expect(config.replica).toEqual({
+      connection: {
+        host: 'reader',
+        port: 5432,
+        database: 'ordler',
+        user: 'reader',
+        password: 'r3plica',
+        ssl: 'verify-full',
+        sslCa: RDS_CA,
+        poolMax: 7,
+      },
+      enabled: false,
+      maxLagSeconds: 2.5,
+      poolMax: 7,
+    });
+  });
+
+  it('enables a replica from a connection string, with the primary pool size', () => {
+    const config = loadConfig({
+      DATABASE_URL: 'postgres://u:p@primary/db',
+      DATABASE_REPLICA_URL: 'postgres://u:p@reader/db',
+      DB_REPLICA_ENABLED: 'true',
+      DB_POOL_MAX: '30',
+      ENCRYPTION_KEY: KEY,
+    });
+    expect(config.replica).toMatchObject({
+      connection: { connectionString: 'postgres://u:p@reader/db', poolMax: 30 },
+      enabled: true,
+    });
+  });
+
+  it('rejects contradictory replica settings', () => {
+    expect(() =>
+      loadConfig({ DATABASE_REPLICA_URL: 'postgres://r', DB_REPLICA_HOST: 'r' }),
+    ).toThrow(/DATABASE_REPLICA_URL or DB_REPLICA_HOST/);
+    expect(() => loadConfig({ DB_REPLICA_ENABLED: 'true' })).toThrow(/requires/);
+    expect(() => loadConfig({ DB_REPLICA_HOST: 'r', DB_REPLICA_SSL: 'verify-full' })).toThrow(
+      /DB_REPLICA_SSL_CA/,
+    );
+    expect(() => loadConfig({ DB_REPLICA_MAX_LAG_SECONDS: '0' })).toThrow(/MAX_LAG/);
+  });
+});
+
 describe('describeConfig', () => {
+  it('never exposes replica passwords or connection strings', () => {
+    const fromUrl = describeConfig(
+      loadConfig({ DATABASE_REPLICA_URL: 'postgres://u:topsecret@r/db', ENCRYPTION_KEY: KEY }),
+    );
+    const fromHost = describeConfig(
+      loadConfig({ DB_REPLICA_HOST: 'reader', DB_REPLICA_PASS: 'topsecret', ENCRYPTION_KEY: KEY }),
+    );
+    expect(JSON.stringify(fromUrl)).not.toContain('topsecret');
+    expect(JSON.stringify(fromHost)).not.toContain('topsecret');
+    expect(fromHost).toMatchObject({ replica: { target: 'reader:5432', enabled: false } });
+  });
+
   it('never exposes passwords or connection strings', () => {
     const fromUrl = describeConfig(
       loadConfig({ DATABASE_URL: 'postgres://u:topsecret@h/db', ENCRYPTION_KEY: KEY }),

@@ -53,6 +53,78 @@ export type DatabaseProbeError = (typeof DATABASE_PROBE_ERRORS)[number];
 export type DatabaseProbeResult =
   { ok: true; serverVersion: string } | { ok: false; error: DatabaseProbeError; detail?: string };
 
+/**
+ * Read replica entered in Admin → Database (ADR 0021). Same fields as the primary without the
+ * schema: a physical standby holds the primary's schema.
+ */
+export const databaseReplicaSettingsSchema = z
+  .object({
+    host: databaseFields.host,
+    port: databaseFields.port,
+    database: databaseFields.database,
+    user: databaseFields.user,
+    password: databaseFields.password,
+    ssl: databaseFields.ssl,
+    sslCa: databaseFields.sslCa,
+  })
+  .superRefine(requireCaForVerifyFull);
+export type DatabaseReplicaSettingsInput = z.infer<typeof databaseReplicaSettingsSchema>;
+
+export const databaseReplicaEnabledSchema = z.object({ enabled: z.boolean() });
+
+/** Why a server cannot serve as the read replica, next to the connection errors. */
+export const REPLICA_PROBE_ERRORS = [
+  'connection_failed',
+  'authentication_failed',
+  'database_not_found',
+  'tls_failed',
+  'postgres_too_old',
+  'not_standby',
+  'schema_mismatch',
+] as const;
+export type ReplicaProbeError = (typeof REPLICA_PROBE_ERRORS)[number];
+
+export type ReplicaProbeResult =
+  { ok: true; serverVersion: string } | { ok: false; error: ReplicaProbeError; detail?: string };
+
+/**
+ * What reads see right now. `disabled`: off or not configured; `connected`: reads may use it;
+ * `lagging`, `unreachable`, `not_standby`: reads fall back to the primary.
+ */
+export const REPLICA_STATES = [
+  'disabled',
+  'connecting',
+  'connected',
+  'lagging',
+  'unreachable',
+  'not_standby',
+] as const;
+export type ReplicaState = (typeof REPLICA_STATES)[number];
+
+/** Response of GET /api/admin/database/replica. The password is never returned. */
+export interface DatabaseReplicaView {
+  /** `env`: DATABASE_REPLICA_URL or DB_REPLICA_* variables, read-only here; `settings`: this panel. */
+  source: 'env' | 'settings';
+  configured: boolean;
+  enabled: boolean;
+  host: string | null;
+  port: number | null;
+  database: string | null;
+  user: string | null;
+  ssl: DbSslMode;
+  passwordSet: boolean;
+  maxLagSeconds: number;
+  state: ReplicaState;
+  /** Seconds the replica is behind the primary; null when unknown. */
+  lagSeconds: number | null;
+  checkedAt: string | null;
+}
+
+/** Response of the replica save and enable endpoints. */
+export type DatabaseReplicaUpdateResult =
+  | { saved: true; replica: DatabaseReplicaView }
+  | { saved: false; error: ReplicaProbeError; detail?: string };
+
 /** Errors of the installer endpoints, next to the probe errors. */
 export const INSTALL_ERROR_CODES = ['invalid_install_token', 'database_required'] as const;
 

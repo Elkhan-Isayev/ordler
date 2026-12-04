@@ -69,6 +69,10 @@ export function registerRequestHooks(
       name: 'onRequest',
       hook: (request: FastifyRequest, reply: FastifyReply) => Promise<void>,
     ): unknown;
+    addHook(
+      name: 'onSend',
+      hook: (request: FastifyRequest, reply: FastifyReply, payload: unknown) => Promise<unknown>,
+    ): unknown;
   },
   ctx: AppContext,
 ): void {
@@ -93,5 +97,15 @@ export function registerRequestHooks(
         strategyKind: session.strategyKind,
       };
     }
+  });
+
+  // Read-your-writes (ADR 0021): before the response leaves, remember where the member's write
+  // ended in the WAL, so their next read waits for the replica or uses the primary.
+  instance.addHook('onSend', async (request, reply, payload) => {
+    const member = (request as OrdlerRequest).member;
+    if (member && STATE_CHANGING.has(request.method) && reply.statusCode < 400) {
+      await ctx.reads.recordWrite(member.id);
+    }
+    return payload;
   });
 }

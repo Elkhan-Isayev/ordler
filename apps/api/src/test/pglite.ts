@@ -13,6 +13,8 @@ const SEARCH_PATH = `set search_path to ${TEST_SCHEMA}, public`;
 
 export interface TestDatabase {
   db: Db;
+  /** A separate database frozen at this moment, e.g. a read replica that stopped replaying. */
+  clone(): Promise<TestDatabase>;
   close(): Promise<void>;
 }
 
@@ -39,9 +41,17 @@ function migratedTemplate(): Promise<File | Blob> {
  * including CI without Docker; Testcontainers suites cover network and TLS behaviour.
  */
 export async function createTestDatabase(): Promise<TestDatabase> {
-  const client = new PGlite({ loadDataDir: await migratedTemplate() });
+  return open(await migratedTemplate());
+}
+
+async function open(dataDir: File | Blob): Promise<TestDatabase> {
+  const client = new PGlite({ loadDataDir: dataDir });
   await client.waitReady;
   await client.exec(SEARCH_PATH);
   const db = drizzle(client, { schema });
-  return { db: db as unknown as Db, close: () => client.close() };
+  return {
+    db: db as unknown as Db,
+    clone: async () => open(await client.dumpDataDir('none')),
+    close: () => client.close(),
+  };
 }

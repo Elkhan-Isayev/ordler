@@ -24,6 +24,22 @@ export interface DatabaseConfig {
   poolMax: number;
 }
 
+/**
+ * Optional PostgreSQL standby for read-only queries (ADR 0021). The schema is the primary's:
+ * a physical replica holds the same tables.
+ */
+export type ReplicaConnection = Omit<DatabaseConfig, 'schema' | 'schemaFromDefault'>;
+
+export interface ReplicaEnvConfig {
+  /** Absent when only DB_REPLICA_MAX_LAG_SECONDS or DB_REPLICA_POOL_MAX is set. */
+  connection?: ReplicaConnection;
+  /** DB_REPLICA_ENABLED; a configured but disabled replica is valid. */
+  enabled: boolean;
+  /** Reads fall back to the primary when the replica is further behind than this. */
+  maxLagSeconds: number;
+  poolMax: number;
+}
+
 export interface SmtpConfig {
   host: string;
   port: number;
@@ -48,6 +64,8 @@ export interface AppConfig {
   database?: DatabaseConfig;
   /** DB_POOL_MAX, also applied to installer-saved settings. */
   dbPoolMax: number;
+  /** Read replica settings from DATABASE_REPLICA_URL or DB_REPLICA_* (ADR 0021). */
+  replica: ReplicaEnvConfig;
   /**
    * 32-byte key sealing stored secrets (OAuth, SMTP, database password) and OAuth state
    * cookies. When unset, a key is generated once in the data directory.
@@ -98,6 +116,17 @@ const envSchema = z.object({
   DB_SSL: z.enum(['disable', 'require', 'verify-full']).default('disable'),
   DB_SSL_CA: z.string().optional(),
   DB_POOL_MAX: z.coerce.number().int().min(1).max(500).default(20),
+  DATABASE_REPLICA_URL: z.string().min(1).optional(),
+  DB_REPLICA_HOST: z.string().min(1).optional(),
+  DB_REPLICA_PORT: z.coerce.number().int().min(1).max(65535).default(5432),
+  DB_REPLICA_NAME: z.string().min(1).optional(),
+  DB_REPLICA_USER: z.string().min(1).optional(),
+  DB_REPLICA_PASS: z.string().optional(),
+  DB_REPLICA_SSL: z.enum(['disable', 'require', 'verify-full']).default('disable'),
+  DB_REPLICA_SSL_CA: z.string().optional(),
+  DB_REPLICA_POOL_MAX: z.coerce.number().int().min(1).max(500).optional(),
+  DB_REPLICA_ENABLED: booleanString.default(false),
+  DB_REPLICA_MAX_LAG_SECONDS: z.coerce.number().min(0.5).max(3600).default(5),
   ENCRYPTION_KEY: z.string().min(1).optional(),
   ORDLER_DATA_DIR: z.string().min(1).default('/data'),
   ORDLER_INSTALL_TOKEN: z.string().trim().min(8).max(100).optional(),
@@ -125,6 +154,9 @@ const FILE_VARIABLES = [
   'DATABASE_URL',
   'DB_PASS',
   'DB_SSL_CA',
+  'DATABASE_REPLICA_URL',
+  'DB_REPLICA_PASS',
+  'DB_REPLICA_SSL_CA',
   'ENCRYPTION_KEY',
   'SMTP_PASS',
 ] as const;
@@ -162,6 +194,20 @@ export function loadConfig(env: Env, readFile: FileReader = defaultReadFile): Ap
   if (e.DB_SSL === 'verify-full' && !e.DB_SSL_CA) {
     throw new ConfigError('DB_SSL=verify-full requires DB_SSL_CA or DB_SSL_CA_FILE');
   }
+  if (e.DATABASE_REPLICA_URL && e.DB_REPLICA_HOST) {
+    throw new ConfigError('Set either DATABASE_REPLICA_URL or DB_REPLICA_HOST, not both');
+  }
+  if (e.DB_REPLICA_SSL === 'verify-full' && !e.DB_REPLICA_SSL_CA) {
+    throw new ConfigError(
+      'DB_REPLICA_SSL=verify-full requires DB_REPLICA_SSL_CA or DB_REPLICA_SSL_CA_FILE',
+    );
+  }
+  if (e.DB_REPLICA_ENABLED && !e.DATABASE_REPLICA_URL && !e.DB_REPLICA_HOST) {
+    throw new ConfigError(
+      'DB_REPLICA_ENABLED=true requires DATABASE_REPLICA_URL or DB_REPLICA_HOST',
+    );
+  }
+  const replicaPoolMax = e.DB_REPLICA_POOL_MAX ?? e.DB_POOL_MAX;
   const encryptionKey = e.ENCRYPTION_KEY ? parseEncryptionKey(e.ENCRYPTION_KEY) : undefined;
   if (e.SMTP_HOST && !e.SMTP_FROM) {
     throw new ConfigError('SMTP_FROM is required when SMTP_HOST is set');
@@ -191,6 +237,29 @@ export function loadConfig(env: Env, readFile: FileReader = defaultReadFile): Ap
         }
       : {}),
     dbPoolMax: e.DB_POOL_MAX,
+    replica: {
+      ...(e.DATABASE_REPLICA_URL || e.DB_REPLICA_HOST
+        ? {
+            connection: {
+              ...(e.DATABASE_REPLICA_URL
+                ? { connectionString: e.DATABASE_REPLICA_URL }
+                : {
+                    host: e.DB_REPLICA_HOST,
+                    database: e.DB_REPLICA_NAME,
+                    user: e.DB_REPLICA_USER,
+                    password: e.DB_REPLICA_PASS,
+                  }),
+              port: e.DB_REPLICA_PORT,
+              ssl: e.DB_REPLICA_SSL,
+              ...(e.DB_REPLICA_SSL_CA ? { sslCa: e.DB_REPLICA_SSL_CA } : {}),
+              poolMax: replicaPoolMax,
+            },
+          }
+        : {}),
+      enabled: e.DB_REPLICA_ENABLED,
+      maxLagSeconds: e.DB_REPLICA_MAX_LAG_SECONDS,
+      poolMax: replicaPoolMax,
+    },
     ...(encryptionKey ? { encryptionKey } : {}),
     dataDir: e.ORDLER_DATA_DIR,
     ...(e.ORDLER_INSTALL_TOKEN ? { installToken: e.ORDLER_INSTALL_TOKEN } : {}),
@@ -249,8 +318,23 @@ export function describeConfig(config: AppConfig): Record<string, unknown> {
           poolMax: database.poolMax,
         }
       : `installer settings in ${config.dataDir}`,
+    replica: describeReplica(config.replica),
     smtp: config.smtp ? `${config.smtp.host}:${config.smtp.port}` : 'not configured',
     version: config.version ?? 'development',
     updateCheck: config.updateCheck.enabled ? config.updateCheck.repository : 'disabled',
+  };
+}
+
+function describeReplica(replica: ReplicaEnvConfig): unknown {
+  const { connection } = replica;
+  if (!connection) return `admin panel settings (max lag ${replica.maxLagSeconds}s)`;
+  return {
+    target: connection.connectionString
+      ? 'DATABASE_REPLICA_URL'
+      : `${connection.host}:${connection.port}`,
+    enabled: replica.enabled,
+    ssl: connection.ssl,
+    poolMax: connection.poolMax,
+    maxLagSeconds: replica.maxLagSeconds,
   };
 }

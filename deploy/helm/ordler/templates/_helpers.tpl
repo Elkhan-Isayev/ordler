@@ -35,6 +35,10 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- default (include "ordler.secretName" .) .Values.database.existingSecret -}}
 {{- end -}}
 
+{{- define "ordler.replicaSecretName" -}}
+{{- default (include "ordler.secretName" .) .Values.database.replica.existingSecret -}}
+{{- end -}}
+
 {{- define "ordler.keySecretName" -}}
 {{- default (include "ordler.secretName" .) .Values.encryptionKey.existingSecret -}}
 {{- end -}}

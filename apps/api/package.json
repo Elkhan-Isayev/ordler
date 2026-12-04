@@ -13,6 +13,7 @@
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:int": "vitest run --config vitest.int.config.ts",
     "db:generate": "node scripts/generate-migration.mjs"
   },
   "dependencies": {
@@ -50,6 +51,7 @@
     "@types/pg": "8.23.1",
     "@types/ws": "8.18.1",
     "drizzle-kit": "0.31.11",
+    "testcontainers": "12.2.2",
     "typescript": "5.9.3",
     "unplugin-swc": "1.6.0",
     "vitest": "3.2.7",

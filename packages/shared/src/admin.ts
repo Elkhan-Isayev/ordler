@@ -70,6 +70,7 @@ export const ADMIN_ERROR_CODES = [
   'archived',
   'mail_managed_by_env',
   'database_managed_by_env',
+  'replica_not_configured',
   'system_role',
   'role_in_use',
   'role_name_taken',

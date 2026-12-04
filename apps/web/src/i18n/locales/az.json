@@ -100,6 +100,7 @@
     "archived": "Bu arxivdədir və dəyişdirilə bilməz.",
     "mail_managed_by_env": "Poçt ayarları mühit dəyişənlərindən gəlir və burada dəyişdirilə bilməz.",
     "database_managed_by_env": "Baza mühit dəyişənləri ilə təyin olunub və burada dəyişdirilə bilməz.",
+    "replica_not_configured": "Əvvəlcə oxuma replikasının ayarlarını yadda saxlayın.",
     "invalid_install_token": "Quraşdırma kodu yanlışdır. Onu Ordler jurnalından köçürün.",
     "database_required": "Ordler verilənlər bazası bağlantısını gözləyir.",
     "ssl_ca_required": "Serveri yoxlamaq üçün CA sertifikatını daxil edin.",
@@ -377,7 +378,27 @@
       "fromInstaller": "Quraşdırıcı tərəfindən məlumat həcmində saxlanılıb.",
       "change": "Bağlantını dəyiş",
       "changeWarning": "Ordler məlumatları bazalar arasında köçürmür. Artıq Ordler məlumatları olan bazanı (məsələn, ehtiyat nüsxədən bərpa edilmiş) və ya yenidən başlamaq üçün boş bazanı göstərin. Bunu yalnız sahiblər dəyişə bilər.",
-      "restartRequired": "Saxlanıldı. Yeni bağlantıdan istifadə etmək üçün Ordler-i yenidən başladın, məsələn docker compose restart ordler."
+      "restartRequired": "Saxlanıldı. Yeni bağlantıdan istifadə etmək üçün Ordler-i yenidən başladın, məsələn docker compose restart ordler.",
+      "replica": {
+        "title": "Oxuma replikası",
+        "subtitle": "Yalnız oxuma sorğuları üçün (lövhələr, siyahılar, axtarış) istəyə bağlı PostgreSQL standby serveri. Yazılar və icazə yoxlamaları həmişə əsas bazadan istifadə edir. Replika əlçatan deyilsə və ya geri qalırsa, oxuma əsas bazadan aparılır.",
+        "fromEnv": "DATABASE_REPLICA_URL və ya DB_REPLICA_* mühit dəyişənləri ilə təyin olunub. Onları yerləşdirmə konfiqurasiyasında dəyişin.",
+        "notConfigured": "Oxuma replikası qurulmayıb.",
+        "settings": "Oxuma replikasının ayarları",
+        "enable": "Oxuma replikasını aktivləşdir",
+        "enableHint": "Ayarlar yadda saxlandıqdan sonra əlçatandır. Aktivləşdirərkən server yenidən yoxlanılır.",
+        "status": "Vəziyyət",
+        "lag": "Replikasiya gecikməsi",
+        "lagValue": "{seconds} san (hədd {limit} san)",
+        "saved": "Yadda saxlanıldı.",
+        "testOk": "PostgreSQL {version} serverinə qoşuldu: əsas baza ilə eyni sxem versiyasına malik standby.",
+        "state_disabled": "Söndürülüb",
+        "state_connecting": "Qoşulur…",
+        "state_connected": "Qoşulub, oxumaya xidmət edir",
+        "state_lagging": "Əsas bazadan geri qalır; oxuma əsas bazadan aparılır",
+        "state_unreachable": "Əlçatan deyil; oxuma əsas bazadan aparılır",
+        "state_not_standby": "Standby deyil; oxuma əsas bazadan aparılır"
+      }
     },
     "requestTypes": {
       "title": "Müraciət növləri",
@@ -592,7 +613,9 @@
       "database_not_found": "Belə baza yoxdur. Əvvəlcə onu yaradın.",
       "tls_failed": "SSL bağlantısı alınmadı. Şifrələmə rejimini və CA sertifikatını yoxlayın.",
       "postgres_too_old": "Ordler üçün PostgreSQL 18 və ya daha yeni versiya lazımdır.",
-      "insufficient_privileges": "İstifadəçinin bu bazada cədvəl yaratmaq hüququ yoxdur. Baza administratorundan bunu icra etməsini xahiş edin:"
+      "insufficient_privileges": "İstifadəçinin bu bazada cədvəl yaratmaq hüququ yoxdur. Baza administratorundan bunu icra etməsini xahiş edin:",
+      "not_standby": "Bu server yazıları qəbul edir. Əsas serveri deyil, standby (oxuma replikası) serverini göstərin.",
+      "schema_mismatch": "Replikanın sxem versiyası əsas bazadan fərqlidir. Onun bu bazanı replikasiya etdiyini və geri qalmadığını yoxlayın."
     }
   },
   "issues": {

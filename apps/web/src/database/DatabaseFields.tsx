@@ -23,9 +23,12 @@ export interface DatabaseDefaults {
 export function DatabaseFields({
   defaults = {},
   passwordSet = false,
+  withSchema = true,
 }: {
   defaults?: DatabaseDefaults;
   passwordSet?: boolean;
+  /** A read replica has no schema of its own: it holds the primary's. */
+  withSchema?: boolean;
 }) {
   const { t } = useTranslation();
   const [ssl, setSsl] = useState<DbSslMode>(defaults.ssl ?? 'disable');
@@ -54,7 +57,7 @@ export function DatabaseFields({
           className={inputClass}
         />
       </label>
-      <label className={labelClass}>
+      <label className={withSchema ? labelClass : `${labelClass} sm:col-span-2`}>
         {t('database.name')}
         <input
           name="database"
@@ -63,16 +66,18 @@ export function DatabaseFields({
           className={inputClass}
         />
       </label>
-      <label className={labelClass}>
-        {t('database.schema')}
-        <input
-          name="schema"
-          required
-          pattern="[a-z_][a-z0-9_]*"
-          defaultValue={defaults.schema ?? 'public'}
-          className={inputClass}
-        />
-      </label>
+      {withSchema && (
+        <label className={labelClass}>
+          {t('database.schema')}
+          <input
+            name="schema"
+            required
+            pattern="[a-z_][a-z0-9_]*"
+            defaultValue={defaults.schema ?? 'public'}
+            className={inputClass}
+          />
+        </label>
+      )}
       <label className={labelClass}>
         {t('database.user')}
         <input

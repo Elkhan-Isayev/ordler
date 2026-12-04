@@ -1135,6 +1135,10 @@ with PostgreSQL as the only mandatory external service.
 | `DB_SSL_CA` / `DB_SSL_CA_FILE`                                                                                                    | RDS global CA bundle                                          |                                                                                                                                                   |
 | `DB_SCHEMA`                                                                                                                       | `public`                                                      | Tables go to `public` (dedicated database, like Wiki.js); set a schema to share a database. Installs made before 0.3 keep `ordler` automatically. |
 | `DB_POOL_MAX`                                                                                                                     | `20`                                                          | Per replica; size against RDS `max_connections` (or use RDS Proxy / PgBouncer in transaction mode).                                               |
+| `DATABASE_REPLICA_URL` or `DB_REPLICA_HOST`, `DB_REPLICA_PORT`, `DB_REPLICA_NAME`, `DB_REPLICA_USER`, `DB_REPLICA_PASS` / `_FILE` | `postgres://reader:***@db-ro.xxxx.rds.amazonaws.com/ordler`   | Optional read replica (standby) for read-only queries (ADR 0021). Without it, Owners can set one in Administration → Database.                    |
+| `DB_REPLICA_SSL`, `DB_REPLICA_SSL_CA` / `_FILE`, `DB_REPLICA_POOL_MAX`                                                            | `verify-full`, `20`                                           | Same meaning as for the primary; the pool defaults to `DB_POOL_MAX`.                                                                              |
+| `DB_REPLICA_ENABLED`                                                                                                              | `false`                                                       | A configured but disabled replica is valid.                                                                                                       |
+| `DB_REPLICA_MAX_LAG_SECONDS`                                                                                                      | `5`                                                           | Reads fall back to the primary while the replica is further behind.                                                                               |
 | `BASE_URL`                                                                                                                        | `https://tasks.company.com`                                   | Used in emails and OAuth callbacks.                                                                                                               |
 | `ENCRYPTION_KEY` / `ENCRYPTION_KEY_FILE`                                                                                          | 32-byte key                                                   | Encrypts stored secrets (OAuth, SMTP, database password). Optional: generated in the data volume when unset. Losing it = re-entering secrets.     |
 | `ORDLER_DATA_DIR`                                                                                                                 | `/data`                                                       | Persistent volume for installer-saved database settings and the generated encryption key.                                                         |
@@ -1166,6 +1170,16 @@ with PostgreSQL as the only mandatory external service.
 - Startup checks: connectivity, TLS, version, extensions, schema version vs. app version
   (refuses to run against a newer schema).
 - Connection loss is retried with backoff; readiness probe fails while the DB is unreachable.
+- **Optional read replica** (ADR 0021): a PostgreSQL standby (RDS read replica, Aurora reader
+  endpoint, Patroni or CloudNativePG replica) can serve opted-in reads: team boards and lists,
+  triage and issue search (web, REST, MCP). Writes, transactions, migrations, locks,
+  `LISTEN`/`NOTIFY` and every permission check stay on the primary. A member's reads use the
+  replica only after it has replayed their last write (WAL position), so they always see their
+  own changes. Reads fall back to the primary while the replica is unreachable, not a standby,
+  or more than `DB_REPLICA_MAX_LAG_SECONDS` behind. Configure it with `DB_REPLICA_*` variables
+  or in **Administration → Database → Read replica** (Owners: test, save, enable; Admins see
+  status and lag). The test refuses a server that is not a standby, is older than PostgreSQL 18,
+  or has another schema version. `/readyz` ignores the replica.
 
 ### 16.4 Operations
 

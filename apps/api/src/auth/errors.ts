@@ -56,6 +56,7 @@ const STATUS: Record<DomainErrorCode, number> = {
   github_rejected: 422,
   github_unreachable: 502,
   database_managed_by_env: 409,
+  replica_not_configured: 409,
   forbidden: 403,
   oauth_invalid_request: 400,
   token_expiry_too_long: 400,

@@ -9,3 +9,15 @@ data:
   ca.pem: |
     {{- .Values.database.sslCa | nindent 4 }}
 {{- end }}
+{{- if and .Values.database.host .Values.database.replica.host .Values.database.replica.sslCa }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ordler.fullname" . }}-db-replica-ca
+  labels:
+    {{- include "ordler.labels" . | nindent 4 }}
+data:
+  ca.pem: |
+    {{- .Values.database.replica.sslCa | nindent 4 }}
+{{- end }}

@@ -88,6 +88,37 @@ spec:
             - name: DB_SSL_CA_FILE
               value: /etc/ordler/db-ca/ca.pem
             {{- end }}
+            {{- with .Values.database.replica }}
+            {{- if .host }}
+            - name: DB_REPLICA_HOST
+              value: {{ .host | quote }}
+            - name: DB_REPLICA_PORT
+              value: {{ .port | quote }}
+            - name: DB_REPLICA_NAME
+              value: {{ .name | default $.Values.database.name | quote }}
+            - name: DB_REPLICA_USER
+              value: {{ .user | default $.Values.database.user | quote }}
+            - name: DB_REPLICA_SSL
+              value: {{ .ssl | quote }}
+            - name: DB_REPLICA_POOL_MAX
+              value: {{ .poolMax | default $.Values.database.poolMax | quote }}
+            - name: DB_REPLICA_ENABLED
+              value: {{ .enabled | quote }}
+            {{- if or .existingSecret .password }}
+            - name: DB_REPLICA_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ordler.replicaSecretName" $ }}
+                  key: {{ .existingSecretKey }}
+            {{- end }}
+            {{- if .sslCa }}
+            - name: DB_REPLICA_SSL_CA_FILE
+              value: /etc/ordler/db-replica-ca/ca.pem
+            {{- end }}
+            {{- end }}
+            - name: DB_REPLICA_MAX_LAG_SECONDS
+              value: {{ .maxLagSeconds | quote }}
+            {{- end }}
             {{- end }}
             {{- with .Values.extraEnv }}
             {{- toYaml . | nindent 12 }}
@@ -121,6 +152,11 @@ spec:
               mountPath: /etc/ordler/db-ca
               readOnly: true
             {{- end }}
+            {{- if and (not $installer) .Values.database.replica.host .Values.database.replica.sslCa }}
+            - name: db-replica-ca
+              mountPath: /etc/ordler/db-replica-ca
+              readOnly: true
+            {{- end }}
       volumes:
         - name: data
           {{- if .Values.persistence.enabled }}
@@ -135,6 +171,11 @@ spec:
         - name: db-ca
           configMap:
             name: {{ include "ordler.fullname" . }}-db-ca
+        {{- end }}
+        {{- if and (not $installer) .Values.database.replica.host .Values.database.replica.sslCa }}
+        - name: db-replica-ca
+          configMap:
+            name: {{ include "ordler.fullname" . }}-db-replica-ca
         {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:

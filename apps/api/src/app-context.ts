@@ -1,4 +1,8 @@
-import { DEFAULT_ATTACHMENT_MAX_MB, DEFAULT_SOURCE_URL } from '@ordler/shared';
+import {
+  DEFAULT_ATTACHMENT_MAX_MB,
+  DEFAULT_SOURCE_URL,
+  type ReplicaProbeResult,
+} from '@ordler/shared';
 import type { JWTVerifyGetKey } from 'jose';
 import { GoogleAuthService, type FetchFn } from './auth/google.js';
 import { OidcAuthService } from './auth/oidc.js';
@@ -10,14 +14,21 @@ import { RateLimiter } from './auth/rate-limiter.js';
 import { SessionService, type Clock } from './auth/sessions.js';
 import { StrategyService } from './auth/strategies.js';
 import type { Argon2Params } from './crypto/password.js';
-import { DEFAULT_RELEASE_REPOSITORY, type SmtpConfig } from './config/env.js';
+import {
+  DEFAULT_RELEASE_REPOSITORY,
+  type ReplicaConnection,
+  type ReplicaEnvConfig,
+  type SmtpConfig,
+} from './config/env.js';
 import { SecretBox } from './crypto/secret-box.js';
 import type { Db } from './db/client.js';
+import { ReadRouter, type ReplicaHandle, type ReplicaTarget } from './db/replica/read-router.js';
 import type { ReadinessCheck } from './health/health.controller.js';
 import {
   DatabaseSettingsService,
   type DatabaseSettingsDeps,
 } from './install/database-settings.service.js';
+import { ReplicaSettingsService } from './install/replica-settings.service.js';
 import { AttachmentService } from './attachments/attachment.service.js';
 import { IssueService } from './issues/issue.service.js';
 import { RequestService } from './requests/request.service.js';
@@ -85,6 +96,10 @@ export interface AppContext {
   members: AdminMembersService;
   mail: MailService;
   database: DatabaseSettingsService;
+  /** Admin → Database → Read replica (ADR 0021). */
+  replica: ReplicaSettingsService;
+  /** Sends opted-in reads to the read replica, everything else to the primary. */
+  reads: ReadRouter;
   issues: IssueService;
   attachments: AttachmentService;
   requestTypes: RequestTypeService;
@@ -140,6 +155,13 @@ export interface AppContextDeps {
   mailTransport?: TransportFactory;
   /** The running connection and how to probe and save replacements (Admin → Database). */
   databaseSettings: Omit<DatabaseSettingsDeps, 'db'>;
+  /** Optional read replica (ADR 0021); without it every read goes to the primary. */
+  replica?: {
+    env?: ReplicaEnvConfig;
+    probe?: (connection: ReplicaConnection) => Promise<ReplicaProbeResult>;
+    connect?: (target: ReplicaTarget) => ReplicaHandle;
+    log?: (message: string) => void;
+  };
   /** Fans domain events out to every replica; PostgreSQL LISTEN/NOTIFY in production. */
   events?: EventBus;
   /** Who hears about approvals, assignments and comments; Inbox, email and Slack in production. */
@@ -233,8 +255,37 @@ export function createAppContext(deps: AppContextDeps): AppContext {
     now,
     log: (message) => console.warn(message),
   });
+  const replicaEnv: ReplicaEnvConfig = deps.replica?.env ?? {
+    enabled: false,
+    maxLagSeconds: 5,
+    poolMax: 20,
+  };
+  const routerRef: { router?: ReadRouter } = {};
+  const replica = new ReplicaSettingsService({
+    db: deps.db,
+    box,
+    env: replicaEnv,
+    probe:
+      deps.replica?.probe ??
+      (() => Promise.resolve({ ok: false, error: 'connection_failed' } as const)),
+    router: () => routerRef.router,
+  });
+  const reads = new ReadRouter({
+    primary: deps.db,
+    settings: () => replica.target(),
+    connect:
+      deps.replica?.connect ??
+      (() => {
+        throw new Error('No read replica connector');
+      }),
+    maxLagSeconds: replicaEnv.maxLagSeconds,
+    now: () => now().getTime(),
+    ...(deps.replica?.log ? { log: deps.replica.log } : {}),
+  });
+  routerRef.router = reads;
   const issues = new IssueService({
     db: deps.db,
+    reads,
     access: teamAccess,
     events,
     notifier,
@@ -338,6 +389,8 @@ export function createAppContext(deps: AppContextDeps): AppContext {
     }),
     mail,
     database: new DatabaseSettingsService({ db: deps.db, ...deps.databaseSettings }),
+    replica,
+    reads,
     issues,
     requestTypes,
     slackApp,

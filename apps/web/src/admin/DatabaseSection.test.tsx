@@ -8,6 +8,21 @@ import { DatabaseSection } from './DatabaseSection.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
+/** The read replica section below the connection; covered by ReplicaSection.test.tsx. */
+const REPLICA = {
+  'GET /api/admin/database/replica': () => ({
+    json: {
+      source: 'settings',
+      configured: false,
+      enabled: false,
+      ssl: 'disable',
+      state: 'disabled',
+      lagSeconds: null,
+      maxLagSeconds: 5,
+    },
+  }),
+};
+
 const FILE: DatabaseSettingsView = {
   source: 'file',
   host: 'db.acme.test',
@@ -22,7 +37,10 @@ const FILE: DatabaseSettingsView = {
 
 describe('DatabaseSection', () => {
   it('shows the connection without secrets', async () => {
-    mockApi({ 'GET /api/admin/database': () => ({ json: { ...FILE, source: 'env' } }) });
+    mockApi({
+      ...REPLICA,
+      'GET /api/admin/database': () => ({ json: { ...FILE, source: 'env' } }),
+    });
     await renderWithI18n(<DatabaseSection canEdit />);
     expect(await screen.findByText('db.acme.test')).toBeInTheDocument();
     expect(screen.getByText('18.1')).toBeInTheDocument();
@@ -32,6 +50,7 @@ describe('DatabaseSection', () => {
 
   it('lets the Owner change installer settings and asks for a restart', async () => {
     const calls = mockApi({
+      ...REPLICA,
       'GET /api/admin/database': () => ({ json: FILE }),
       'PUT /api/admin/database': () => ({ json: { saved: true, restartRequired: true } }),
     });
@@ -51,6 +70,7 @@ describe('DatabaseSection', () => {
 
   it('shows why new settings were not saved', async () => {
     mockApi({
+      ...REPLICA,
       'GET /api/admin/database': () => ({ json: FILE }),
       'PUT /api/admin/database': () => ({
         json: { saved: false, error: 'authentication_failed', detail: 'bad password' },
@@ -63,7 +83,7 @@ describe('DatabaseSection', () => {
   });
 
   it('hides the form from admins who are not Owners', async () => {
-    mockApi({ 'GET /api/admin/database': () => ({ json: FILE }) });
+    mockApi({ ...REPLICA, 'GET /api/admin/database': () => ({ json: FILE }) });
     await renderWithI18n(<DatabaseSection canEdit={false} />);
     expect(await screen.findByText('db.acme.test')).toBeInTheDocument();
     expect(screen.queryByRole('form', { name: 'Change connection' })).not.toBeInTheDocument();

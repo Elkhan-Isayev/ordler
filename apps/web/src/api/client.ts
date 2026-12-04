@@ -66,9 +66,13 @@ import type {
   ResubmitRequestInput,
   AttachmentView,
   DatabaseProbeResult,
+  DatabaseReplicaSettingsInput,
+  DatabaseReplicaUpdateResult,
+  DatabaseReplicaView,
   DatabaseSettingsInput,
   DatabaseSettingsView,
   DatabaseUpdateResult,
+  ReplicaProbeResult,
   InstallDatabaseInput,
   InviteResponse,
   CreateIssueInput,
@@ -201,6 +205,16 @@ export const api = {
   databaseSettings: () => apiRequest<DatabaseSettingsView>('/api/admin/database'),
   updateDatabaseSettings: (body: DatabaseSettingsInput) =>
     apiRequest<DatabaseUpdateResult>('/api/admin/database', { method: 'PUT', body }),
+  databaseReplica: () => apiRequest<DatabaseReplicaView>('/api/admin/database/replica'),
+  testDatabaseReplica: (body: DatabaseReplicaSettingsInput) =>
+    apiRequest<ReplicaProbeResult>('/api/admin/database/replica/test', { method: 'POST', body }),
+  updateDatabaseReplica: (body: DatabaseReplicaSettingsInput) =>
+    apiRequest<DatabaseReplicaUpdateResult>('/api/admin/database/replica', { method: 'PUT', body }),
+  enableDatabaseReplica: (enabled: boolean) =>
+    apiRequest<DatabaseReplicaUpdateResult>('/api/admin/database/replica/enabled', {
+      method: 'PUT',
+      body: { enabled },
+    }),
   completeSetup: (body: unknown) => apiRequest<MeResponse>('/api/setup', { method: 'POST', body }),
   me: () => apiRequest<MeResponse>('/api/me'),
   updatePreferences: (body: MePreferencesInput) =>

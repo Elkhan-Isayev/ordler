@@ -100,6 +100,7 @@
     "archived": "This is archived and cannot be changed.",
     "mail_managed_by_env": "Mail settings come from environment variables and cannot be changed here.",
     "database_managed_by_env": "The database is set by environment variables and cannot be changed here.",
+    "replica_not_configured": "Save the read replica settings first.",
     "invalid_install_token": "The install token is wrong. Copy it from the Ordler log.",
     "database_required": "Ordler is waiting for a database connection.",
     "ssl_ca_required": "Paste the CA certificate to verify the server.",
@@ -377,7 +378,27 @@
       "fromInstaller": "Saved by the installer in the data volume.",
       "change": "Change connection",
       "changeWarning": "Ordler does not copy data between databases. Point it at a database that already holds Ordler data (for example, restored from a backup), or at an empty one to start over. Only Owners can change this.",
-      "restartRequired": "Saved. Restart Ordler to use the new connection, e.g. docker compose restart ordler."
+      "restartRequired": "Saved. Restart Ordler to use the new connection, e.g. docker compose restart ordler.",
+      "replica": {
+        "title": "Read replica",
+        "subtitle": "Optional PostgreSQL standby for read-only queries such as boards, lists and search. Writes and permission checks always use the primary. If the replica is down or behind, reads go to the primary.",
+        "fromEnv": "Set by DATABASE_REPLICA_URL or DB_REPLICA_* environment variables. Change them in the deployment configuration.",
+        "notConfigured": "No read replica is configured.",
+        "settings": "Read replica settings",
+        "enable": "Enable read replica",
+        "enableHint": "Available once settings are saved. Enabling tests the server again.",
+        "status": "Status",
+        "lag": "Replication lag",
+        "lagValue": "{seconds} s (limit {limit} s)",
+        "saved": "Saved.",
+        "testOk": "Connected to PostgreSQL {version}: a standby with the same schema version as the primary.",
+        "state_disabled": "Off",
+        "state_connecting": "Connecting…",
+        "state_connected": "Connected, serving reads",
+        "state_lagging": "Behind the primary; reads use the primary",
+        "state_unreachable": "Unreachable; reads use the primary",
+        "state_not_standby": "Not a standby; reads use the primary"
+      }
     },
     "requestTypes": {
       "title": "Request types",
@@ -592,7 +613,9 @@
       "database_not_found": "This database does not exist. Create it first.",
       "tls_failed": "The SSL connection failed. Check the encryption mode and CA certificate.",
       "postgres_too_old": "Ordler needs PostgreSQL 18 or newer.",
-      "insufficient_privileges": "The user may not create tables in this database. Ask the DBA to run:"
+      "insufficient_privileges": "The user may not create tables in this database. Ask the DBA to run:",
+      "not_standby": "This server accepts writes. Point Ordler at a standby (read replica), not at a primary.",
+      "schema_mismatch": "The replica has a different schema version than the primary. Check that it replicates this database and has caught up."
     }
   },
   "issues": {

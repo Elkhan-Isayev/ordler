@@ -6,6 +6,7 @@ import { errorKey } from '../auth/errors.js';
 import { FormError } from '../auth/form.js';
 import { DatabaseFields, ProbeOutcome, readDatabaseForm } from '../database/DatabaseFields.js';
 import { buttonClass, clearSecretField, Panel, SectionHeader } from './common.js';
+import { ReplicaSection } from './ReplicaSection.js';
 
 /**
  * Admin → Database (SPEC §16.3): the connection Ordler stores its data in. Admins see it;
@@ -114,6 +115,7 @@ export function DatabaseSection({ canEdit }: { canEdit: boolean }) {
               </form>
             </Panel>
           )}
+          <ReplicaSection canEdit={canEdit} />
         </>
       )}
     </section>

@@ -100,6 +100,7 @@
     "archived": "Das ist archiviert und kann nicht geändert werden.",
     "mail_managed_by_env": "Die Mail-Einstellungen stammen aus Umgebungsvariablen und können hier nicht geändert werden.",
     "database_managed_by_env": "Die Datenbank wird über Umgebungsvariablen gesetzt und kann hier nicht geändert werden.",
+    "replica_not_configured": "Speichern Sie zuerst die Einstellungen des Lesereplikats.",
     "invalid_install_token": "Der Installationscode ist falsch. Kopiere ihn aus dem Ordler-Log.",
     "database_required": "Ordler wartet auf eine Datenbankverbindung.",
     "ssl_ca_required": "Füge das CA-Zertifikat ein, um den Server zu prüfen.",
@@ -377,7 +378,27 @@
       "fromInstaller": "Vom Installer im Datenvolume gespeichert.",
       "change": "Verbindung ändern",
       "changeWarning": "Ordler kopiert keine Daten zwischen Datenbanken. Gib eine Datenbank an, die bereits Ordler-Daten enthält (z. B. aus einem Backup wiederhergestellt), oder eine leere, um neu zu beginnen. Nur Owner können das ändern.",
-      "restartRequired": "Gespeichert. Starte Ordler neu, um die neue Verbindung zu nutzen, z. B. docker compose restart ordler."
+      "restartRequired": "Gespeichert. Starte Ordler neu, um die neue Verbindung zu nutzen, z. B. docker compose restart ordler.",
+      "replica": {
+        "title": "Lesereplikat",
+        "subtitle": "Optionaler PostgreSQL-Standby für reine Leseabfragen wie Boards, Listen und Suche. Schreibvorgänge und Berechtigungsprüfungen nutzen immer die primäre Datenbank. Ist das Replikat nicht erreichbar oder im Rückstand, wird von der primären gelesen.",
+        "fromEnv": "Durch die Umgebungsvariablen DATABASE_REPLICA_URL oder DB_REPLICA_* festgelegt. Ändern Sie sie in der Deployment-Konfiguration.",
+        "notConfigured": "Es ist kein Lesereplikat eingerichtet.",
+        "settings": "Einstellungen des Lesereplikats",
+        "enable": "Lesereplikat aktivieren",
+        "enableHint": "Verfügbar, sobald die Einstellungen gespeichert sind. Beim Aktivieren wird der Server erneut geprüft.",
+        "status": "Status",
+        "lag": "Replikationsverzögerung",
+        "lagValue": "{seconds} s (Grenze {limit} s)",
+        "saved": "Gespeichert.",
+        "testOk": "Verbunden mit PostgreSQL {version}: ein Standby mit derselben Schemaversion wie die primäre Datenbank.",
+        "state_disabled": "Aus",
+        "state_connecting": "Verbinde…",
+        "state_connected": "Verbunden, bedient Lesezugriffe",
+        "state_lagging": "Im Rückstand; Lesezugriffe nutzen die primäre Datenbank",
+        "state_unreachable": "Nicht erreichbar; Lesezugriffe nutzen die primäre Datenbank",
+        "state_not_standby": "Kein Standby; Lesezugriffe nutzen die primäre Datenbank"
+      }
     },
     "requestTypes": {
       "title": "Anfragetypen",
@@ -592,7 +613,9 @@
       "database_not_found": "Diese Datenbank existiert nicht. Lege sie zuerst an.",
       "tls_failed": "Die SSL-Verbindung ist fehlgeschlagen. Prüfe Verschlüsselungsmodus und CA-Zertifikat.",
       "postgres_too_old": "Ordler benötigt PostgreSQL 18 oder neuer.",
-      "insufficient_privileges": "Der Benutzer darf in dieser Datenbank keine Tabellen anlegen. Bitte den DBA, Folgendes auszuführen:"
+      "insufficient_privileges": "Der Benutzer darf in dieser Datenbank keine Tabellen anlegen. Bitte den DBA, Folgendes auszuführen:",
+      "not_standby": "Dieser Server nimmt Schreibvorgänge an. Geben Sie einen Standby (Lesereplikat) an, nicht den primären Server.",
+      "schema_mismatch": "Das Replikat hat eine andere Schemaversion als die primäre Datenbank. Prüfen Sie, ob es diese Datenbank repliziert und aufgeholt hat."
     }
   },
   "issues": {

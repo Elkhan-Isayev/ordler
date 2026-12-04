@@ -476,7 +476,7 @@ const tools: ToolDefinition[] = [
     async run(ctx, caller, args: { query: string; limit: number }) {
       const limit = Math.min(args.limit, 50);
       const [issues, requests] = await Promise.all([
-        ctx.issues.search(caller.memberId, args.query, limit),
+        ctx.issues.search(caller.memberId, args.query, limit, 'replica'),
         ctx.requests.search(caller.memberId, args.query, limit),
       ]);
       return {
@@ -527,7 +527,7 @@ const tools: ToolDefinition[] = [
       const status = args.status ? statusId(team, args.status) : undefined;
       const assignee = args.assignee ? assigneeId(team, caller, args.assignee) : undefined;
       const label = args.label ? labelIds(team, [args.label])[0] : undefined;
-      const issues = (await ctx.issues.list(caller.memberId, key)).filter(
+      const issues = (await ctx.issues.list(caller.memberId, key, 'replica')).filter(
         (i) =>
           (!status || i.statusId === status) &&
           (!assignee || i.assignees.some((a) => a.id === assignee)) &&

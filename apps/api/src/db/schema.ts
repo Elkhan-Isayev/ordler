@@ -326,6 +326,37 @@ export const mailSettings = pgTable('mail_settings', {
   updatedBy: uuid('updated_by').references(() => members.id),
 });
 
+/**
+ * Read replica entered in Admin → Database (ADR 0021); a single row, read by every app
+ * instance. The password is sealed with ENCRYPTION_KEY. DB_REPLICA_* variables take precedence.
+ */
+export const databaseReplica = pgTable('database_replica', {
+  id: integer('id').primaryKey().default(1),
+  host: text('host').notNull(),
+  port: integer('port').notNull(),
+  database: text('database').notNull(),
+  username: text('username').notNull(),
+  passwordEncrypted: text('password_encrypted'),
+  ssl: text('ssl', { enum: ['disable', 'require', 'verify-full'] }).notNull(),
+  sslCa: text('ssl_ca'),
+  enabled: boolean('enabled').notNull().default(false),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid('updated_by').references(() => members.id),
+});
+
+/**
+ * Primary WAL position after a member's last write (ADR 0021). Their reads use the replica only
+ * once it has replayed past it, so members always see their own changes. Written only while a
+ * replica is enabled.
+ */
+export const memberWritePositions = pgTable('member_write_positions', {
+  memberId: uuid('member_id')
+    .primaryKey()
+    .references(() => members.id, { onDelete: 'cascade' }),
+  lsn: text('lsn').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 /** The IMAP mailbox email-in reads (SPEC §7); one row, like `mail_settings`. */
 export const inboxSettings = pgTable('inbox_settings', {
   id: integer('id').primaryKey().default(1),

@@ -14,6 +14,8 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.test.ts'],
+    // Docker-based suites run separately: `pnpm test:int`.
+    exclude: ['**/node_modules/**', 'src/**/*.int.test.ts'],
     // Database tests boot PostgreSQL (PGlite/WASM); shared CI runners can be several times slower.
     testTimeout: 30_000,
     hookTimeout: 60_000,

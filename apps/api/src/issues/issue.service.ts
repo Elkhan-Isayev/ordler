@@ -45,6 +45,7 @@ import type { WebhookEmitter } from '../webhooks/webhook.service.js';
 import type { EventBus } from '../realtime/event-bus.js';
 import type { TeamAccess, TeamPermissions } from './team-access.js';
 import { teamStatuses } from './workflows.js';
+import type { ReadPreference, ReadRouter } from '../db/replica/read-router.js';
 
 type TeamRow = typeof teams.$inferSelect;
 
@@ -116,6 +117,8 @@ export interface TeamChannels {
 
 export interface IssueServiceDeps {
   db: Db;
+  /** Opted-in reads may use the read replica (ADR 0021); absent, everything reads the primary. */
+  reads?: ReadRouter;
   access: TeamAccess;
   events: EventBus;
   notifier?: Notifier;
@@ -134,6 +137,11 @@ export class IssueService {
 
   private get db(): Db {
     return this.deps.db;
+  }
+
+  /** Runs a query-only read where `from` allows; permission checks happen before, on the primary. */
+  private read<T>(memberId: string, from: ReadPreference, run: (db: Db) => Promise<T>): Promise<T> {
+    return this.deps.reads ? this.deps.reads.run(memberId, from, run) : run(this.db);
   }
 
   async team(memberId: string, key: string): Promise<TeamView> {
@@ -172,10 +180,21 @@ export class IssueService {
     };
   }
 
-  async list(memberId: string, key: string): Promise<IssueSummary[]> {
+  /**
+   * The team's issues (board and list). With `replica`, the rows may come from the read replica;
+   * the team permission is always checked on the primary first.
+   */
+  async list(
+    memberId: string,
+    key: string,
+    from: ReadPreference = 'primary',
+  ): Promise<IssueSummary[]> {
     const { team } = await this.readableTeam(memberId, key);
-    return this.summaries(
-      and(eq(issues.teamId, team.id), isNull(issues.archivedAt), eq(issues.inTriage, false)),
+    return this.read(memberId, from, (db) =>
+      this.summaries(
+        and(eq(issues.teamId, team.id), isNull(issues.archivedAt), eq(issues.inTriage, false)),
+        db,
+      ),
     );
   }
 
@@ -183,7 +202,12 @@ export class IssueService {
    * Search over titles, descriptions, comments and identifiers of issues in teams the member
    * can read (SPEC §5.4); permission-filtered before anything is matched.
    */
-  async search(memberId: string, query: string, limit = 20): Promise<IssueSummary[]> {
+  async search(
+    memberId: string,
+    query: string,
+    limit = 20,
+    from: ReadPreference = 'primary',
+  ): Promise<IssueSummary[]> {
     const all = await this.db.select().from(teams).where(isNull(teams.archivedAt));
     const readable: string[] = [];
     for (const team of all) {
@@ -200,31 +224,35 @@ export class IssueService {
       : bareNumber
         ? sql`${issues.number} = ${bareNumber}`
         : sql`false`;
-    const matches = await this.db
-      .select({ id: issues.id })
-      .from(issues)
-      .innerJoin(teams, eq(teams.id, issues.teamId))
-      .where(
-        and(
-          inArray(issues.teamId, readable),
-          isNull(issues.archivedAt),
-          sql`(${byIdentifier} or ${issues.title} ilike ${pattern} or ${issues.description} ilike ${pattern}
+    // Readable teams come from the primary; only the matching runs where `from` allows.
+    return this.read(memberId, from, async (db) => {
+      const matches = await db
+        .select({ id: issues.id })
+        .from(issues)
+        .innerJoin(teams, eq(teams.id, issues.teamId))
+        .where(
+          and(
+            inArray(issues.teamId, readable),
+            isNull(issues.archivedAt),
+            sql`(${byIdentifier} or ${issues.title} ilike ${pattern} or ${issues.description} ilike ${pattern}
             or exists (select 1 from ${comments} c where c.subject_type = 'issue' and c.subject_id = ${issues.id}
               and c.deleted_at is null and c.body ilike ${pattern}))`,
+          ),
+        )
+        // Identifier hits first, then the most recently touched.
+        .orderBy(sql`case when ${byIdentifier} then 0 else 1 end`, desc(issues.updatedAt))
+        .limit(limit);
+      if (matches.length === 0) return [];
+      const found = await this.summaries(
+        inArray(
+          issues.id,
+          matches.map((m) => m.id),
         ),
-      )
-      // Identifier hits first, then the most recently touched.
-      .orderBy(sql`case when ${byIdentifier} then 0 else 1 end`, desc(issues.updatedAt))
-      .limit(limit);
-    if (matches.length === 0) return [];
-    const found = await this.summaries(
-      inArray(
-        issues.id,
-        matches.map((m) => m.id),
-      ),
-    );
-    const order = new Map(matches.map((m, index) => [m.id, index]));
-    return found.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+        db,
+      );
+      const order = new Map(matches.map((m, index) => [m.id, index]));
+      return found.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+    });
   }
 
   /**
@@ -280,10 +308,17 @@ export class IssueService {
   }
 
   /** Issues from outside the team waiting for a decision (SPEC §5.2). */
-  async triage(memberId: string, key: string): Promise<IssueSummary[]> {
+  async triage(
+    memberId: string,
+    key: string,
+    from: ReadPreference = 'primary',
+  ): Promise<IssueSummary[]> {
     const { team } = await this.readableTeam(memberId, key);
-    return this.summaries(
-      and(eq(issues.teamId, team.id), isNull(issues.archivedAt), eq(issues.inTriage, true)),
+    return this.read(memberId, from, (db) =>
+      this.summaries(
+        and(eq(issues.teamId, team.id), isNull(issues.archivedAt), eq(issues.inTriage, true)),
+        db,
+      ),
     );
   }
 
@@ -1019,9 +1054,9 @@ export class IssueService {
   }
 
   /** Issues with at least one open blocker; finished or canceled blockers no longer count. */
-  private async blockedOf(issueIds: string[]): Promise<Set<string>> {
+  private async blockedOf(issueIds: string[], db: Db = this.db): Promise<Set<string>> {
     if (issueIds.length === 0) return new Set();
-    const rows = await this.db
+    const rows = await db
       .selectDistinct({ id: issueBlocks.blockedId })
       .from(issueBlocks)
       .innerJoin(blocker, eq(blocker.id, issueBlocks.blockerId))
@@ -1036,8 +1071,11 @@ export class IssueService {
     return new Set(rows.map((r) => r.id));
   }
 
-  private async summaries(where: ReturnType<typeof and>): Promise<IssueSummary[]> {
-    const rows = await this.db
+  private async summaries(
+    where: ReturnType<typeof and>,
+    db: Db = this.db,
+  ): Promise<IssueSummary[]> {
+    const rows = await db
       .select({
         issue: issues,
         teamKey: teams.key,
@@ -1055,9 +1093,18 @@ export class IssueService {
       .leftJoin(assignee, eq(assignee.id, issues.assigneeId))
       .where(where)
       .orderBy(asc(issues.sortOrder), desc(issues.number));
-    const labelMap = await this.labelsOf(rows.map((r) => r.issue.id));
-    const assigneeMap = await this.assigneesOf(rows.map((r) => r.issue.id));
-    const blocked = await this.blockedOf(rows.map((r) => r.issue.id));
+    const labelMap = await this.labelsOf(
+      rows.map((r) => r.issue.id),
+      db,
+    );
+    const assigneeMap = await this.assigneesOf(
+      rows.map((r) => r.issue.id),
+      db,
+    );
+    const blocked = await this.blockedOf(
+      rows.map((r) => r.issue.id),
+      db,
+    );
     return rows.map(({ issue, teamKey, assigneeName, status }) => ({
       id: issue.id,
       identifier: formatIssueIdentifier(teamKey, issue.number),
@@ -1088,10 +1135,13 @@ export class IssueService {
   }
 
   /** Assignees per issue in the order they were chosen; the first is `issues.assignee_id`. */
-  private async assigneesOf(issueIds: string[]): Promise<Map<string, MemberRef[]>> {
+  private async assigneesOf(
+    issueIds: string[],
+    db: Db = this.db,
+  ): Promise<Map<string, MemberRef[]>> {
     const map = new Map<string, MemberRef[]>();
     if (issueIds.length === 0) return map;
-    const rows = await this.db
+    const rows = await db
       .select({ issueId: issueAssignees.issueId, id: members.id, name: members.name })
       .from(issueAssignees)
       .innerJoin(members, eq(members.id, issueAssignees.memberId))
@@ -1130,10 +1180,10 @@ export class IssueService {
   }
 
   /** Labels per issue, sorted by name. */
-  private async labelsOf(issueIds: string[]): Promise<Map<string, LabelRef[]>> {
+  private async labelsOf(issueIds: string[], db: Db = this.db): Promise<Map<string, LabelRef[]>> {
     const map = new Map<string, LabelRef[]>();
     if (issueIds.length === 0) return map;
-    const rows = await this.db
+    const rows = await db
       .select({
         issueId: issueLabels.issueId,
         id: labels.id,

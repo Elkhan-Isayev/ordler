@@ -35,6 +35,26 @@ database:
   # Empty: `public` for new installs; installs created before 0.3 keep using `ordler`.
   schema: ''
   poolMax: 20
+  # Optional PostgreSQL standby (RDS read replica, Aurora reader endpoint, ...) for read-only
+  # queries such as boards, lists and search (ADR 0021). Off by default; it can also be set in
+  # Administration → Database when `host` stays empty here.
+  replica:
+    enabled: false
+    host: ''
+    port: 5432
+    # Empty: same as database.name.
+    name: ''
+    user: ''
+    password: ''
+    existingSecret: ''
+    existingSecretKey: replica-password
+    # disable | require | verify-full
+    ssl: disable
+    sslCa: ''
+    # Empty: same as database.poolMax.
+    poolMax: ''
+    # Reads use the primary while the replica is further behind.
+    maxLagSeconds: 5
 
 # Key that encrypts stored secrets (SMTP, Google, database password). Generated once and kept
 # in a Secret when empty; set existingSecret to manage it yourself. Back it up.

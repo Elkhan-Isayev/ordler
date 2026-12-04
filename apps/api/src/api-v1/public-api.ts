@@ -150,7 +150,7 @@ export const ROUTES: ApiRoute[] = [
     paginated: true,
     async run(ctx, caller, { params, query }) {
       const after = since(query);
-      const issues = await ctx.issues.list(caller.memberId, params.key!);
+      const issues = await ctx.issues.list(caller.memberId, params.key!, 'replica');
       return paginate(after ? issues.filter((i) => i.updatedAt >= after) : issues, query);
     },
   },
@@ -214,7 +214,7 @@ export const ROUTES: ApiRoute[] = [
     async run(ctx, caller, { query }) {
       const q = parse(z.string().trim().min(1).max(200), query.q);
       const [issues, requests] = await Promise.all([
-        ctx.issues.search(caller.memberId, q, 20),
+        ctx.issues.search(caller.memberId, q, 20, 'replica'),
         ctx.requests.search(caller.memberId, q, 20),
       ]);
       return { issues, requests };
@@ -301,18 +301,17 @@ export class PublicApi {
         query: request.query as Record<string, string | undefined>,
         body: request.body,
       };
+      const run = async () => {
+        const result = await route.run(this.ctx, caller, input);
+        // Before the response: the caller's next read must see this write (ADR 0021).
+        if (route.method !== 'GET') await this.ctx.reads.recordWrite(caller.memberId);
+        return result;
+      };
       const key = request.headers['idempotency-key'];
       if (route.method === 'POST' && typeof key === 'string') {
-        return await this.idempotent(
-          caller,
-          key,
-          request,
-          reply,
-          () => route.run(this.ctx, caller, input),
-          route,
-        );
+        return await this.idempotent(caller, key, request, reply, run, route);
       }
-      const result = await route.run(this.ctx, caller, input);
+      const result = await run();
       return reply.status(route.created ? 201 : 200).send(result);
     } catch (error) {
       if (error instanceof ApiFailure) return reply.status(error.status).send(error.body);

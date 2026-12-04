@@ -221,6 +221,8 @@ export class McpServer {
     }
     try {
       const result = await tool.run(this.ctx, caller, args.data as never);
+      // The agent's next read must see this write (ADR 0021).
+      if (tool.scope !== 'read') await this.ctx.reads.recordWrite(caller.memberId);
       return { content: [{ type: 'text', text: fitJson(result, MAX_RESULT_CHARS) }] };
     } catch (error) {
       if (error instanceof DomainError) return this.toolError(`Ordler refused: ${error.code}`);

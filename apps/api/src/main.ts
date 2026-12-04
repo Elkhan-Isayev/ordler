@@ -16,6 +16,8 @@ import type { Db } from './db/client.js';
 import { DEFAULT_SCHEMA, resolveDefaultSchema } from './db/schema-default.js';
 import { createSchemaSql, MIGRATION_LOCK_KEY, withAdvisoryLock } from './db/migrate.js';
 import { probeDatabase } from './db/probe.js';
+import { connectReplica } from './db/replica/replica-pool.js';
+import { probeReplica, readSchemaVersion } from './db/replica/replica-probe.js';
 import {
   assertNoPendingMigrations,
   checkSchemaCompatibility,
@@ -103,6 +105,15 @@ async function startApplication(
     version: config.version,
     sourceUrl: config.sourceUrl,
     updateCheck: config.updateCheck,
+    replica: {
+      env: config.replica,
+      // The replica must hold exactly the schema version the primary has right now.
+      probe: async (connection) =>
+        probeReplica(connection, database.schema, await readSchemaVersion(pool, database.schema)),
+      connect: (target) =>
+        connectReplica(target, database.schema, (message) => logger.warn(message)),
+      log: (message) => logger.log(message),
+    },
     databaseSettings: {
       source,
       current: database,
@@ -154,6 +165,8 @@ async function startApplication(
   await ctx.strategies.ensureDefaults();
   await ensureAllTeamWorkflows(db);
   await events.start();
+  // After migrations, so the replica is compared with the final schema. /readyz ignores it.
+  ctx.reads.start();
   readiness.markMigrated();
   if (config.role !== 'web') {
     ctx.updates.start();

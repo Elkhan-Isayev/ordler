@@ -44,7 +44,7 @@ export class IssuesController {
 
   @Get('teams/:key/issues')
   list(@Param('key') key: string, @Req() request: OrdlerRequest) {
-    return this.ctx.issues.list(request.member!.id, key);
+    return this.ctx.issues.list(request.member!.id, key, 'replica');
   }
 
   @Post('teams/:key/issues')
@@ -99,7 +99,7 @@ export class IssuesController {
 
   @Get('teams/:key/triage')
   triage(@Param('key') key: string, @Req() request: OrdlerRequest) {
-    return this.ctx.issues.triage(request.member!.id, key);
+    return this.ctx.issues.triage(request.member!.id, key, 'replica');
   }
 
   @Post('issues/:identifier/triage')
@@ -147,7 +147,7 @@ export class IssuesController {
   async search(@Query() query: unknown, @Req() request: OrdlerRequest) {
     const { q, limit } = parseBody(searchQuerySchema, query);
     const [issues, requests, wikiPages] = await Promise.all([
-      this.ctx.issues.search(request.member!.id, q, limit),
+      this.ctx.issues.search(request.member!.id, q, limit, 'replica'),
       this.ctx.requests.search(request.member!.id, q, limit),
       this.ctx.wiki.search(request.member!.id, q),
     ]);
