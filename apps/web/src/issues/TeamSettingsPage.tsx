@@ -19,6 +19,7 @@ import { api } from '../api/client.js';
 import { errorKey } from '../auth/errors.js';
 import { FormError } from '../auth/form.js';
 import { TeamGithubPanel } from './TeamGithubPanel.js';
+import { TeamMembersPanel } from './TeamMembersPanel.js';
 import { selectClass, StatusIcon, statusLabel } from './ui.js';
 
 /** Moves one id up or down among the statuses of its category; returns the full order. */
@@ -34,7 +35,7 @@ export function moveStatus(statuses: WorkflowStatus[], id: string, delta: -1 | 1
   return ids;
 }
 
-/** Team settings (/teams/KEY/settings) for team leads: workflow, labels and Slack channels. */
+/** Team settings (/teams/KEY/settings) for team leads: members, workflow, labels, Slack. */
 export function TeamSettingsPage({ teamKey }: { teamKey: string }) {
   const { t } = useTranslation();
   const [team, setTeam] = useState<TeamView>();
@@ -86,6 +87,7 @@ export function TeamSettingsPage({ teamKey }: { teamKey: string }) {
         subtitle={t('teamSettings.subtitle')}
       />
       {error && <FormError message={error} />}
+      <TeamMembersPanel team={team} run={run} />
       <Panel>
         <label className="flex items-center gap-2 text-sm text-ink">
           <input

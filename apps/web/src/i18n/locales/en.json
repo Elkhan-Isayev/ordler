@@ -213,7 +213,10 @@
       "clearIssues": "Delete all issues",
       "clearIssuesPrompt": "This deletes every issue in all teams of {name}, for example to import them again from Linear. Type the department name to confirm:",
       "clearIssuesMismatch": "The name does not match. Nothing was deleted.",
-      "issuesCleared": "{count, plural, one {# issue deleted} other {# issues deleted}}. Run the import again to bring them back."
+      "issuesCleared": "{count, plural, one {# issue deleted} other {# issues deleted}}. Run the import again to bring them back.",
+      "headAdmin": "Department admin",
+      "headAdminFor": "Head of {name} is department admin",
+      "headAdminHint": "Department admins add people to the department's teams in team settings."
     },
     "members": {
       "title": "Members",
@@ -1019,7 +1022,7 @@
   },
   "teamSettings": {
     "title": "Settings",
-    "subtitle": "Workflow, labels and Slack channels of this team.",
+    "subtitle": "Members, workflow, labels and Slack channels of this team.",
     "workflow": "Workflow",
     "statusName": "Name of {name}",
     "default": "Default",
@@ -1043,6 +1046,18 @@
       "openedStatusId": "When a pull request opens",
       "mergedStatusId": "When a pull request merges",
       "off": "Do nothing"
+    },
+    "members": {
+      "title": "Members",
+      "hint": "Add people from the company directory to this team or remove them.",
+      "search": "Find a person to add",
+      "results": "Search results",
+      "noMatches": "Nobody found.",
+      "add": "Add",
+      "addFor": "Add {name}",
+      "remove": "Remove",
+      "removeFor": "Remove {name} from the team",
+      "confirmRemove": "Remove {name} from {team}?"
     }
   },
   "cycles": {
@@ -1597,7 +1612,8 @@
       "requests": "Requests and approvals",
       "work": "Issues",
       "knowledge": "Wiki and whiteboards",
-      "agents": "AI agents (MCP)"
+      "agents": "AI agents (MCP)",
+      "admin": "Departments and teams"
     },
     "topics": {
       "request-other-department": "Send a request to another department",
@@ -1618,7 +1634,9 @@
       "cycle-board-assignee": "Show one person's issues on the cycle board",
       "mcp-connect-claude": "Connect Claude to Ordler",
       "mcp-token": "Create a token for Claude Code and other MCP clients",
-      "language-change": "Change the interface language"
+      "language-change": "Change the interface language",
+      "department-head": "Make someone head of a department",
+      "team-members": "Add people to your team"
     },
     "steps": {
       "language-change": "1. Click your name at the bottom of the sidebar.\n2. Open “Language and appearance”.\n3. Pick English, Русский, Deutsch or Azərbaycanca under “Language”.\nNot signed in yet? Use the language list under the sign-in form."

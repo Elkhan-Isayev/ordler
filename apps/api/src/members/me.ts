@@ -1,5 +1,5 @@
 import { can, effectivePermissions, ORGANIZATION_SCOPE, type MeResponse } from '@ordler/shared';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { departments, teamMemberships, teams } from '../db/schema.js';
 import { DbAccessContext } from '../rbac/db-access-context.js';
@@ -68,6 +68,75 @@ export async function loadMe(db: Db, memberId: string): Promise<MeView | undefin
     byDepartment.set(row.departmentId, department);
   }
 
+  // Department admins manage teams they need not belong to, e.g. to staff them (SPEC §4.2);
+  // private teams stay hidden from non-members, as their issues are.
+  const managedDepartmentIds = [
+    ...new Set(
+      access.assignments.flatMap((a) => (a.scope.type === 'department' ? [a.scope.id] : [])),
+    ),
+  ].filter((id) =>
+    can(
+      access.assignments,
+      access.rolePermissions,
+      'team.update',
+      { type: 'department', id },
+      access.directory,
+    ),
+  );
+  if (managedDepartmentIds.length > 0) {
+    const managed = await db
+      .select({
+        departmentId: departments.id,
+        departmentName: departments.name,
+        teamId: teams.id,
+        teamKey: teams.key,
+        teamName: teams.name,
+      })
+      .from(teams)
+      .innerJoin(departments, eq(departments.id, teams.departmentId))
+      .where(
+        and(
+          inArray(departments.id, managedDepartmentIds),
+          eq(teams.isPrivate, false),
+          isNull(teams.archivedAt),
+          isNull(departments.archivedAt),
+        ),
+      )
+      .orderBy(asc(departments.name), asc(teams.name));
+    for (const row of managed) {
+      const department = byDepartment.get(row.departmentId) ?? {
+        id: row.departmentId,
+        name: row.departmentName,
+        ...(can(
+          access.assignments,
+          access.rolePermissions,
+          'request.read_department',
+          { type: 'department', id: row.departmentId },
+          access.directory,
+        )
+          ? { readRequests: true }
+          : {}),
+        teams: [],
+      };
+      if (!department.teams.some((team) => team.id === row.teamId)) {
+        department.teams.push({
+          id: row.teamId,
+          key: row.teamKey,
+          name: row.teamName,
+          manage: true,
+        });
+        department.teams.sort((a, b) => a.name.localeCompare(b.name));
+      }
+      byDepartment.set(row.departmentId, department);
+    }
+  }
+
+  // Managed departments were appended after the member's own; keep the sidebar alphabetical.
+  const departmentList = [...byDepartment.values()];
+  if (managedDepartmentIds.length > 0) {
+    departmentList.sort((a, b) => a.name.localeCompare(b.name));
+  }
+
   const organizationPermissions = [
     ...effectivePermissions(
       access.assignments,
@@ -87,6 +156,6 @@ export async function loadMe(db: Db, memberId: string): Promise<MeView | undefin
     },
     workspace: { companyName: instance.companyName, defaultLocale: instance.defaultLocale },
     organizationPermissions,
-    departments: [...byDepartment.values()],
+    departments: departmentList,
   };
 }

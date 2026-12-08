@@ -411,6 +411,51 @@ export const CLIPS = [
     },
   },
   {
+    id: 'department-head',
+    user: 'alex',
+    start: () => '/admin/departments',
+    async run(ui) {
+      const { page } = ui;
+      // The heading's name includes its rename button, so the card is found by that button.
+      const card = page
+        .locator('div')
+        .filter({ has: page.getByRole('button', { name: 'Rename Sales' }) })
+        .last();
+      await ui.select(card.getByLabel('Head'), 'Riley Quinn');
+      // The head mark alone grants nothing: the checkbox lets Riley staff Sales's teams.
+      const admin = card.getByRole('checkbox', { name: 'Head of Sales is department admin' });
+      await ui.click(admin);
+      await page.waitForFunction(
+        () =>
+          document.querySelector('input[aria-label="Head of Sales is department admin"]')?.checked,
+      );
+      await ui.pause(1500);
+    },
+  },
+  {
+    id: 'team-members',
+    user: 'taylor',
+    start: () => '/my-requests',
+    async run(ui) {
+      const { page } = ui;
+      // Taylor heads People and is in no team yet; the sidebar still offers People's teams.
+      await ui.click(page.getByRole('button', { name: 'Recruiting' }));
+      await ui.click(page.locator('a[href="/teams/REC/settings"]'));
+      const search = page.getByLabel('Find a person to add');
+      for (const [typed, name] of [
+        ['jor', 'Jordan Reyes'],
+        ['sam', 'Sam Lee'],
+      ]) {
+        await ui.click(search);
+        await ui.type(typed);
+        await ui.click(page.getByRole('button', { name: `Add ${name}` }));
+        await page.getByRole('button', { name: `Remove ${name} from the team` }).waitFor();
+        await ui.pause(700);
+      }
+      await ui.pause(1200);
+    },
+  },
+  {
     id: 'mcp-connect-claude',
     user: 'alex',
     start: () => '/settings/tokens',

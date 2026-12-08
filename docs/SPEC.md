@@ -102,6 +102,9 @@ Rules:
   **home department** — used for "requester's department" approver resolution and reports.
 - A department has an optional **head** (a member) and optional **supervisors**
   (members holding the `Department Supervisor` role in that department).
+  The head mark itself grants no permissions; an Org Admin may also give the head the
+  `Department Admin` role there, which lets them add people to the department's teams from
+  team settings (`team.update`) without the organization-wide Members page.
 - Team keys are unique per organization, 2–10 uppercase letters/digits.
 - Departments and teams are archived, never hard-deleted, while they own issues/requests.
   An archived department can be restored together with the teams archived with it, if its

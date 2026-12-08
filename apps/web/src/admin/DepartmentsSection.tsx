@@ -1,4 +1,4 @@
-import type { AdminDepartment } from '@ordler/shared';
+import type { AdminDepartment, AdminMember } from '@ordler/shared';
 import { Pencil } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,16 +11,23 @@ import { buttonClass, ghostButtonClass, inputClass, Panel, SectionHeader } from 
 export function DepartmentsSection() {
   const { t } = useTranslation();
   const [departments, setDepartments] = useState<AdminDepartment[]>();
-  const [people, setPeople] = useState<Array<{ id: string; name: string }>>([]);
+  const [people, setPeople] = useState<AdminMember[]>([]);
+  const [adminRoleId, setAdminRoleId] = useState<string>();
   const [error, setError] = useState<string>();
 
-  useEffect(() => {
-    // Only for choosing department heads; the section works without it.
-    api
-      .members()
-      .then((list) => setPeople(list.filter((m) => m.status === 'active')))
-      .catch(() => undefined);
+  // Only for choosing department heads and their rights; the section works without them.
+  const loadPeople = useCallback(async () => {
+    const list = await api.members().catch(() => undefined);
+    if (list) setPeople(list.filter((m) => m.status === 'active'));
   }, []);
+
+  useEffect(() => {
+    void loadPeople();
+    api
+      .roles()
+      .then((roles) => setAdminRoleId(roles.find((r) => r.key === 'department_admin')?.id))
+      .catch(() => undefined);
+  }, [loadPeople]);
 
   const reload = useCallback(async () => {
     try {
@@ -39,7 +46,7 @@ export function DepartmentsSection() {
     setError(undefined);
     try {
       await action();
-      await reload();
+      await Promise.all([reload(), loadPeople()]);
       return true;
     } catch (failure) {
       setError(t(errorKey(failure)));
@@ -83,7 +90,13 @@ export function DepartmentsSection() {
         <p className="text-sm text-ink-muted">{t('admin.departments.empty')}</p>
       )}
       {departments?.map((department) => (
-        <DepartmentCard key={department.id} department={department} people={people} run={run} />
+        <DepartmentCard
+          key={department.id}
+          department={department}
+          people={people}
+          adminRoleId={adminRoleId}
+          run={run}
+        />
       ))}
     </section>
   );
@@ -92,14 +105,36 @@ export function DepartmentsSection() {
 function DepartmentCard({
   department,
   people,
+  adminRoleId,
   run,
 }: {
   department: AdminDepartment;
-  people: Array<{ id: string; name: string }>;
+  people: AdminMember[];
+  adminRoleId: string | undefined;
   run: (action: () => Promise<unknown>) => Promise<boolean>;
 }) {
   const { t } = useTranslation();
   const archived = department.archivedAt !== null;
+  const head = people.find((person) => person.id === department.headMemberId);
+  // The head mark alone grants nothing; Department Admin here lets them staff their teams.
+  const headAdmin = head?.roles.find(
+    (role) =>
+      role.roleKey === 'department_admin' &&
+      role.scope.type === 'department' &&
+      role.scope.id === department.id,
+  );
+
+  function toggleHeadAdmin(grant: boolean) {
+    if (!head || !adminRoleId) return;
+    void run(() =>
+      grant
+        ? api.assignRole(head.id, {
+            roleId: adminRoleId,
+            scope: { type: 'department', id: department.id },
+          })
+        : api.removeRole(head.id, headAdmin!.assignmentId),
+    );
+  }
 
   const [key, setKey] = useState('');
   const [renaming, setRenaming] = useState(false);
@@ -218,6 +253,20 @@ function DepartmentCard({
                 </option>
               ))}
             </select>
+          </label>
+        )}
+        {!archived && head && adminRoleId && (
+          <label
+            className="flex items-center gap-1 text-xs text-ink-muted"
+            title={t('admin.departments.headAdminHint')}
+          >
+            <input
+              type="checkbox"
+              checked={headAdmin !== undefined}
+              aria-label={t('admin.departments.headAdminFor', { name: department.name })}
+              onChange={(event) => toggleHeadAdmin(event.target.checked)}
+            />
+            {t('admin.departments.headAdmin')}
           </label>
         )}
         {!archived && (

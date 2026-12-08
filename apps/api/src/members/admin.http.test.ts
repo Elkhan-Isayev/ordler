@@ -400,6 +400,77 @@ describe('access control', () => {
     ).toBe(403);
   });
 
+  it('lets a department admin staff the teams of their department only', async () => {
+    const it = (await call('POST', '/api/admin/departments', owner, { name: 'IT' })).json<{
+      id: string;
+    }>();
+    const finance = (
+      await call('POST', '/api/admin/departments', owner, { name: 'Finance' })
+    ).json<{ id: string }>();
+    const create = async (departmentId: string, name: string, key: string, isPrivate = false) =>
+      (
+        await call('POST', `/api/admin/departments/${departmentId}/teams`, owner, {
+          name,
+          key,
+          isPrivate,
+        })
+      ).json<{ id: string }>();
+    const help = await create(it.id, 'Helpdesk', 'HELP');
+    await create(it.id, 'Secret', 'SEC', true);
+    const acc = await create(finance.id, 'Accounting', 'ACC');
+    const head = await onboard('head@acme.test', {
+      key: 'department_admin',
+      scope: { type: 'department', id: it.id },
+    });
+    const person = await onboard('p@acme.test');
+
+    // The head belongs to no team yet, but the sidebar offers the public teams they manage.
+    const me = (await call('GET', '/api/me', head.cookie)).json<{
+      departments: Array<{ name: string; teams: Array<{ key: string; manage?: boolean }> }>;
+    }>();
+    expect(me.departments).toEqual([
+      expect.objectContaining({
+        name: 'IT',
+        teams: [{ id: help.id, key: 'HELP', name: 'Helpdesk', manage: true }],
+      }),
+    ]);
+
+    // Any signed-in member may read the directory to pick people from.
+    expect((await call('GET', '/api/directory', head.cookie)).statusCode).toBe(200);
+    expect(
+      (await call('PUT', `/api/admin/teams/${help.id}/members/${person.id}`, head.cookie))
+        .statusCode,
+    ).toBe(200);
+    expect(
+      (await call('PUT', `/api/admin/teams/${acc.id}/members/${person.id}`, head.cookie))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (await call('DELETE', `/api/admin/teams/${help.id}/members/${person.id}`, head.cookie))
+        .statusCode,
+    ).toBe(200);
+  });
+
+  it('forbids plain members to change team membership', async () => {
+    const it = (await call('POST', '/api/admin/departments', owner, { name: 'IT' })).json<{
+      id: string;
+    }>();
+    const team = (
+      await call('POST', `/api/admin/departments/${it.id}/teams`, owner, {
+        name: 'Helpdesk',
+        key: 'HELP',
+      })
+    ).json<{ id: string }>();
+    const member = await onboard('plain3@acme.test', {
+      key: 'member',
+      scope: { type: 'team', id: team.id },
+    });
+    expect(
+      (await call('PUT', `/api/admin/teams/${team.id}/members/${member.id}`, member.cookie))
+        .statusCode,
+    ).toBe(403);
+  });
+
   it('lets only a permitted admin restore a department', async () => {
     const it = (await call('POST', '/api/admin/departments', owner, { name: 'IT' })).json<{
       id: string;
