@@ -3,7 +3,7 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWTPayload
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { SecretBox } from '../crypto/secret-box.js';
 import type { Db } from '../db/client.js';
-import { memberIdentities, members } from '../db/schema.js';
+import { auditLog, memberIdentities, memberInvites, members } from '../db/schema.js';
 import { systemRoleId } from '../setup/system-roles.js';
 import { completeSetup, OWNER, strategiesFor, testBox, testClock } from '../test/fixtures.js';
 import { createTestDatabase, type TestDatabase } from '../test/pglite.js';
@@ -30,6 +30,20 @@ let strategies: StrategyService;
 let clock: ReturnType<typeof testClock>;
 let tokenRequests: URLSearchParams[];
 let nextClaims: JWTPayload;
+
+/** An invited member whose emailed link expired long ago, as after a month without signing in. */
+async function invitee(email: string, status: 'invited' | 'deactivated' = 'invited') {
+  const [member] = await db
+    .insert(members)
+    .values({ email, name: 'Orla Grant', status })
+    .returning({ id: members.id });
+  await db.insert(memberInvites).values({
+    memberId: member!.id,
+    tokenHash: 'hash-of-an-old-link',
+    expiresAt: new Date('2026-01-01T00:00:00Z'),
+  });
+  return member!.id;
+}
 
 const actor = () => ({ type: 'member' as const, id: ownerId });
 
@@ -170,6 +184,30 @@ describe('GoogleAuthService.callback', () => {
     const first = await signInWith(ann);
     expect(await signInWith(ann)).toBe(first);
     expect(await db.select().from(members)).toHaveLength(2);
+  });
+
+  it('lets an invitee in without the invite link, even after the link expired', async () => {
+    const id = await invitee('orla@company.com');
+    expect(
+      await signInWith({ sub: 'g-orla', email: 'orla@company.com', email_verified: true }),
+    ).toBe(id);
+    const [member] = await db.select().from(members).where(eq(members.id, id));
+    // The invited name and any roles granted before stay; only the status changes.
+    expect(member).toMatchObject({ status: 'active', name: 'Orla Grant' });
+    expect(member!.emailVerifiedAt).not.toBeNull();
+    const [invite] = await db.select().from(memberInvites).where(eq(memberInvites.memberId, id));
+    expect(invite!.acceptedAt).not.toBeNull();
+    const audit = await db.select().from(auditLog).where(eq(auditLog.targetId, id));
+    expect(audit.map((row) => row.action)).toContain('member.invite_accepted');
+  });
+
+  it('still refuses a deactivated member', async () => {
+    await invitee('orla@company.com', 'deactivated');
+    await expect(
+      signInWith({ sub: 'g-orla', email: 'orla@company.com', email_verified: true }),
+    ).rejects.toMatchObject({
+      code: 'invalid_credentials',
+    });
   });
 
   it('links an existing member by verified email', async () => {

@@ -564,7 +564,11 @@
     "password": "Password",
     "passwordConfirm": "Repeat password",
     "submit": "Join workspace",
-    "invalid": "This invite link is invalid or has expired. Ask your administrator for a new one."
+    "invalid": "This invite link is invalid or has expired. If your company signs in with Google or another provider, just sign in there; otherwise ask your administrator for a new link.",
+    "providerHint": "Sign in with the account of {email}.",
+    "orPassword": "or choose a password",
+    "subtitleProvider": "You were invited as {email}.",
+    "toSignIn": "Go to the sign-in page"
   },
   "database": {
     "setupTitle": "Connect a database",

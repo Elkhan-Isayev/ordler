@@ -6,7 +6,7 @@ import type { SecretBox } from '../crypto/secret-box.js';
 import { randomToken } from '../crypto/tokens.js';
 import type { Db } from '../db/client.js';
 import { memberIdentities } from '../db/schema.js';
-import { findMemberByEmail, registerMember } from '../members/members.js';
+import { acceptInviteBySignIn, findMemberByEmail, registerMember } from '../members/members.js';
 import { DomainError } from './errors.js';
 import type { Clock } from './sessions.js';
 import type { StrategyService } from './strategies.js';
@@ -122,7 +122,13 @@ export class GoogleAuthService {
     const existing = await findMemberByEmail(this.deps.db, email);
     let memberId: string;
     if (existing) {
-      if (existing.status !== 'active') throw new DomainError('invalid_credentials');
+      // An invitee may sign in this way instead of opening the link (SPEC §8.1).
+      const invitedNow =
+        existing.status === 'invited' &&
+        (await acceptInviteBySignIn(this.deps.db, existing.id, 'google'));
+      if (existing.status !== 'active' && !invitedNow) {
+        throw new DomainError('invalid_credentials');
+      }
       memberId = existing.id;
     } else {
       if (!strategy.allowSelfRegistration) throw new DomainError('registration_closed');
