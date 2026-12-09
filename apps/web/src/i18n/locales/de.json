@@ -213,7 +213,10 @@
       "clearIssues": "Alle Aufgaben löschen",
       "clearIssuesPrompt": "Damit werden alle Aufgaben in allen Teams von {name} gelöscht, zum Beispiel um sie erneut aus Linear zu importieren. Geben Sie zur Bestätigung den Namen der Abteilung ein:",
       "clearIssuesMismatch": "Der Name stimmt nicht überein. Es wurde nichts gelöscht.",
-      "issuesCleared": "{count, plural, one {# Aufgabe gelöscht} other {# Aufgaben gelöscht}}. Starten Sie den Import erneut, um sie zurückzuholen."
+      "issuesCleared": "{count, plural, one {# Aufgabe gelöscht} other {# Aufgaben gelöscht}}. Starten Sie den Import erneut, um sie zurückzuholen.",
+      "headAdmin": "Abteilungsadmin",
+      "headAdminFor": "Leitung von {name} ist Abteilungsadmin",
+      "headAdminHint": "Abteilungsadmins fügen in den Teameinstellungen Personen zu den Teams der Abteilung hinzu."
     },
     "members": {
       "title": "Mitglieder",
@@ -1019,7 +1022,7 @@
   },
   "teamSettings": {
     "title": "Einstellungen",
-    "subtitle": "Workflow, Labels und Slack-Kanäle dieses Teams.",
+    "subtitle": "Mitglieder, Workflow, Labels und Slack-Kanäle dieses Teams.",
     "workflow": "Workflow",
     "statusName": "Name von {name}",
     "default": "Standard",
@@ -1043,6 +1046,18 @@
       "openedStatusId": "Wenn ein Pull Request geöffnet wird",
       "mergedStatusId": "Wenn ein Pull Request gemergt wird",
       "off": "Nichts tun"
+    },
+    "members": {
+      "title": "Mitglieder",
+      "hint": "Personen aus dem Firmenverzeichnis zu diesem Team hinzufügen oder entfernen.",
+      "search": "Person zum Hinzufügen suchen",
+      "results": "Suchergebnisse",
+      "noMatches": "Niemand gefunden.",
+      "add": "Hinzufügen",
+      "addFor": "{name} hinzufügen",
+      "remove": "Entfernen",
+      "removeFor": "{name} aus dem Team entfernen",
+      "confirmRemove": "{name} aus {team} entfernen?"
     }
   },
   "cycles": {
@@ -1597,7 +1612,8 @@
       "requests": "Anfragen und Genehmigungen",
       "work": "Aufgaben",
       "knowledge": "Wiki und Whiteboards",
-      "agents": "KI-Agenten (MCP)"
+      "agents": "KI-Agenten (MCP)",
+      "admin": "Abteilungen und Teams"
     },
     "topics": {
       "request-other-department": "Anfrage an eine andere Abteilung senden",
@@ -1618,7 +1634,9 @@
       "cycle-board-assignee": "Auf dem Zyklus-Board nur die Issues einer Person zeigen",
       "mcp-connect-claude": "Claude mit Ordler verbinden",
       "mcp-token": "Ein Token für Claude Code und andere MCP-Clients erstellen",
-      "language-change": "Sprache der Oberfläche ändern"
+      "language-change": "Sprache der Oberfläche ändern",
+      "department-head": "Eine Abteilungsleitung festlegen",
+      "team-members": "Personen zu Ihrem Team hinzufügen"
     },
     "steps": {
       "language-change": "1. Klicken Sie unten in der Seitenleiste auf Ihren Namen.\n2. Öffnen Sie „Sprache und Darstellung“.\n3. Wählen Sie unter „Sprache“ English, Русский, Deutsch oder Azərbaycanca.\nNoch nicht angemeldet? Nutzen Sie die Sprachliste unter dem Anmeldeformular."

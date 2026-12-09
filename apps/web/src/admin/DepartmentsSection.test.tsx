@@ -4,11 +4,67 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockApi } from '../test/api-mock.js';
 import { renderWithI18n } from '../test/render.js';
 import { DepartmentsSection } from './DepartmentsSection.js';
-import { DEPARTMENTS, DEPT_ID, TEAM_ID } from './fixtures.js';
+import { ANN, DEPARTMENTS, DEPT_ID, ROLES, TEAM_ID } from './fixtures.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('DepartmentsSection', () => {
+  it('gives the head Department Admin rights with one checkbox, and takes them back', async () => {
+    let ann = ANN;
+    const calls = mockApi({
+      'GET /api/admin/departments': () => ({
+        json: [{ ...DEPARTMENTS[0]!, headMemberId: 'm-ann' }],
+      }),
+      'GET /api/admin/members': () => ({ json: [ann] }),
+      'GET /api/admin/roles': () => ({ json: ROLES }),
+      'POST /api/admin/members/m-ann/roles': () => {
+        ann = {
+          ...ANN,
+          roles: [
+            ...ANN.roles,
+            {
+              assignmentId: 'a-admin',
+              roleId: 'r-dept-admin',
+              roleKey: 'department_admin',
+              roleName: 'Department Admin',
+              scope: { type: 'department', id: DEPT_ID },
+            },
+          ],
+        };
+        return { status: 201, json: ann };
+      },
+      'DELETE /api/admin/members/m-ann/roles/a-admin': () => {
+        ann = ANN;
+        return { json: ann };
+      },
+    });
+    await renderWithI18n(<DepartmentsSection />);
+    const box = await screen.findByRole('checkbox', { name: 'Head of IT is department admin' });
+    expect(box).not.toBeChecked();
+
+    await userEvent.click(box);
+    expect(calls.find((c) => c.method === 'POST')!.body).toEqual({
+      roleId: 'r-dept-admin',
+      scope: { type: 'department', id: DEPT_ID },
+    });
+    await waitFor(() => expect(box).toBeChecked());
+
+    await userEvent.click(box);
+    await waitFor(() => expect(box).not.toBeChecked());
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(true);
+  });
+
+  it('offers no admin checkbox while the department has no head', async () => {
+    mockApi({
+      'GET /api/admin/departments': () => ({ json: DEPARTMENTS }),
+      'GET /api/admin/members': () => ({ json: [ANN] }),
+      'GET /api/admin/roles': () => ({ json: ROLES }),
+    });
+    await renderWithI18n(<DepartmentsSection />);
+    expect(await screen.findByRole('heading', { name: 'IT' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /is department admin/ })).not.toBeInTheDocument();
+  });
+
   it('lists departments with their teams', async () => {
     mockApi({ 'GET /api/admin/departments': () => ({ json: DEPARTMENTS }) });
     await renderWithI18n(<DepartmentsSection />);

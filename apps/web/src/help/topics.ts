@@ -1,5 +1,6 @@
 import {
   Ban,
+  BadgeCheck,
   Bot,
   BookOpen,
   CalendarPlus,
@@ -18,10 +19,11 @@ import {
   Table,
   Undo2,
   UserPlus,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react';
 
-export type HelpSection = 'account' | 'requests' | 'work' | 'knowledge' | 'agents';
+export type HelpSection = 'account' | 'requests' | 'work' | 'knowledge' | 'agents' | 'admin';
 
 export interface HelpTopic {
   /** Anchor on /help and the clip's file name; titles live under `help.topics.<id>`. */
@@ -34,7 +36,14 @@ export interface HelpTopic {
   steps?: boolean;
 }
 
-export const HELP_SECTIONS: HelpSection[] = ['account', 'requests', 'work', 'knowledge', 'agents'];
+export const HELP_SECTIONS: HelpSection[] = [
+  'account',
+  'requests',
+  'work',
+  'knowledge',
+  'agents',
+  'admin',
+];
 
 /** Served from apps/web/public/help, so clips ship inside the image and work offline. */
 const clip = (id: string) => `/help/${id}.webm`;
@@ -60,5 +69,7 @@ export const HELP_TOPICS: HelpTopic[] = (
     { id: 'wiki-table', section: 'knowledge', icon: Table },
     { id: 'mcp-connect-claude', section: 'agents', icon: Bot },
     { id: 'mcp-token', section: 'agents', icon: KeyRound },
+    { id: 'department-head', section: 'admin', icon: BadgeCheck },
+    { id: 'team-members', section: 'admin', icon: UsersRound },
   ] satisfies Omit<HelpTopic, 'clip'>[]
 ).map((topic) => ({ ...topic, clip: clip(topic.id) }));

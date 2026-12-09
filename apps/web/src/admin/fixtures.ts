@@ -25,6 +25,7 @@ export const DEPARTMENTS: AdminDepartment[] = [
 
 export const ROLES: AdminRole[] = [
   { id: 'r-owner', key: 'owner', name: 'Owner', permissions: [] },
+  { id: 'r-dept-admin', key: 'department_admin', name: 'Department Admin', permissions: [] },
   { id: 'r-lead', key: 'team_lead', name: 'Team Lead', permissions: [] },
   { id: 'r-member', key: 'member', name: 'Member', permissions: [] },
 ];

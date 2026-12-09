@@ -33,7 +33,7 @@ async function department(name, team, key) {
 const it = await department('IT', 'Helpdesk', 'HELP');
 const finance = await department('Finance', 'Accounting', 'ACC');
 const sales = await department('Sales', 'Sales', 'SAL');
-await department('People', 'Recruiting', 'REC');
+const people = await department('People', 'Recruiting', 'REC');
 
 async function member(name, email, team, role) {
   const invite = await owner.ok('POST', '/api/admin/members', {
@@ -56,6 +56,24 @@ const dana = await member('Dana Fox', 'dana@demo.test', finance, 'team_lead');
 const chris = await member('Chris Park', 'chris@demo.test', it, 'team_lead');
 // A second Helpdesk member, so the board can be filtered down to one person's issues.
 const jordan = await member('Jordan Reyes', 'jordan@demo.test', it, 'member');
+
+// Made head of Sales in the "assign a department head" clip.
+await member('Riley Quinn', 'riley@demo.test', sales, 'member');
+
+// Head and admin of People without being in any team: the "staff your teams" clip.
+const taylorInvite = await owner.ok('POST', '/api/admin/members', {
+  email: 'taylor@demo.test',
+  name: 'Taylor Brooks',
+  role: { roleId: roleId('department_admin'), scope: { type: 'department', id: people.id } },
+});
+await new Client().ok('POST', '/api/invites/accept', {
+  token: taylorInvite.inviteUrl.split('/invite/')[1],
+  name: 'Taylor Brooks',
+  password: DEMO_PASSWORD,
+});
+await owner.ok('PATCH', `/api/admin/departments/${people.id}`, {
+  headMemberId: taylorInvite.member.id,
+});
 
 const byDana = [{ selector: { type: 'user', memberId: dana.id }, rule: 'any' }];
 const types = {};
@@ -145,7 +163,13 @@ writeFileSync(
   JSON.stringify(
     {
       password: DEMO_PASSWORD,
-      users: { alex: 'alex@demo.test', sam: sam.email, dana: dana.email, chris: chris.email },
+      users: {
+        alex: 'alex@demo.test',
+        sam: sam.email,
+        dana: dana.email,
+        chris: chris.email,
+        taylor: 'taylor@demo.test',
+      },
       departments: { it: it.id, finance: finance.id, sales: sales.id },
       waitingRequest: waiting.identifier,
       currentCycle: `Cycle ${current.number}`,
