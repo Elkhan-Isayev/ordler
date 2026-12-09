@@ -1,9 +1,9 @@
 import type { AuthStrategyKind } from '@ordler/shared';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { writeAudit } from '../audit/audit.js';
 import type { AuthStrategy } from '../auth/strategies.js';
 import type { Db } from '../db/client.js';
-import { members, roleAssignments } from '../db/schema.js';
+import { memberInvites, members, roleAssignments } from '../db/schema.js';
 
 export type MemberRow = typeof members.$inferSelect;
 
@@ -18,6 +18,45 @@ export async function findMemberByEmail(db: Db, email: string): Promise<MemberRo
 export async function findMemberById(db: Db, id: string): Promise<MemberRow | undefined> {
   const [row] = await db.select().from(members).where(eq(members.id, id));
   return row;
+}
+
+/**
+ * Activates an invited member on their first sign-in through a provider that verified their
+ * email (SPEC §8.1: the invitee may choose any enabled strategy). The link's expiry does not
+ * apply: it limits the emailed token, while here the provider proves who signs in.
+ * Returns whether this call activated them.
+ */
+export async function acceptInviteBySignIn(
+  db: Db,
+  memberId: string,
+  strategy: AuthStrategyKind,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const activated = await db.transaction(async (tx) => {
+    // Conditional on 'invited', so a member deactivated meanwhile stays out.
+    const updated = await tx
+      .update(members)
+      .set({ status: 'active', emailVerifiedAt: now })
+      .where(and(eq(members.id, memberId), eq(members.status, 'invited')))
+      .returning({ id: members.id });
+    if (updated.length === 0) return false;
+    // Retires the emailed link, so it cannot be used to set a password afterwards.
+    await tx
+      .update(memberInvites)
+      .set({ acceptedAt: now })
+      .where(and(eq(memberInvites.memberId, memberId), isNull(memberInvites.acceptedAt)));
+    return true;
+  });
+  if (activated) {
+    await writeAudit(db, {
+      actor: { type: 'member', id: memberId },
+      action: 'member.invite_accepted',
+      targetType: 'member',
+      targetId: memberId,
+      after: { strategy },
+    });
+  }
+  return activated;
 }
 
 /** Display name for self-registered members until they set one: the email's local part. */

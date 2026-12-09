@@ -561,7 +561,11 @@
     "password": "Şifrə",
     "passwordConfirm": "Şifrəni təkrarlayın",
     "submit": "Qoşul",
-    "invalid": "Bu dəvət linki etibarsızdır və ya vaxtı bitib. Administratordan yenisini istəyin."
+    "invalid": "Bu dəvət linki etibarsızdır və ya vaxtı keçib. Şirkətiniz Google və ya başqa provayder ilə daxil olursa, sadəcə orada daxil olun; əks halda administratordan yeni link istəyin.",
+    "providerHint": "{email} hesabı ilə daxil olun.",
+    "orPassword": "və ya parol təyin edin",
+    "subtitleProvider": "Siz {email} kimi dəvət olunmusunuz.",
+    "toSignIn": "Giriş səhifəsinə keçin"
   },
   "database": {
     "setupTitle": "Verilənlər bazasını qoşun",

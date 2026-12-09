@@ -628,6 +628,10 @@ admin sets.
 - Every change to strategies is recorded in the audit log (secrets redacted).
 - Invites work regardless of self-registration: the invite link lets the invitee choose any
   enabled strategy.
+  An invitee may also skip the link: their first sign-in through a provider that verifies
+  their email (Google, Microsoft, OIDC) activates the invited member with the roles and teams
+  granted in advance. The link's 7-day expiry limits only the emailed token; a deactivated
+  member stays out.
 - Email verification: local and OTP registrations must confirm the email before access.
 - Optional TOTP 2FA (authenticator app) for local accounts; can be enforced per role.
 

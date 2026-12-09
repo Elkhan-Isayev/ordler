@@ -47,6 +47,48 @@ describe('AcceptInvitePage', () => {
     await userEvent.type(screen.getByLabelText('Repeat password'), 'short');
     await userEvent.click(screen.getByRole('button', { name: 'Join workspace' }));
     expect(screen.getByRole('alert')).toHaveTextContent('The password is too short.');
-    expect(calls).toHaveLength(1);
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
+  it('offers the enabled providers and hides the password when password sign-in is off', async () => {
+    mockApi({
+      'GET /api/invites/tok': () => ({ json: { email: 'orla@acme.test', companyName: 'Acme' } }),
+      'GET /api/auth/strategies': () => ({
+        json: [
+          { kind: 'google', displayName: null },
+          { kind: 'email_otp', displayName: null },
+        ],
+      }),
+    });
+    await renderWithI18n(<AcceptInvitePage token="tok" onAccepted={vi.fn()} />);
+    const google = await screen.findByRole('link', { name: 'Continue with Google' });
+    expect(google).toHaveAttribute('href', '/api/auth/google/start');
+    expect(screen.getByText('Sign in with the account of orla@acme.test.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+  });
+
+  it('offers both a provider and a password when both are enabled', async () => {
+    mockApi({
+      'GET /api/invites/tok': () => ({ json: { email: 'orla@acme.test', companyName: 'Acme' } }),
+      'GET /api/auth/strategies': () => ({
+        json: [
+          { kind: 'local', displayName: null },
+          { kind: 'oidc', displayName: 'Keycloak' },
+        ],
+      }),
+    });
+    await renderWithI18n(<AcceptInvitePage token="tok" onAccepted={vi.fn()} />, 'ru');
+    expect(await screen.findByRole('link', { name: 'Keycloak' })).toBeInTheDocument();
+    expect(screen.getByText('или задайте пароль')).toBeInTheDocument();
+    expect(screen.getByLabelText('Пароль')).toBeInTheDocument();
+  });
+
+  it('points an expired link to the sign-in page, where providers still work', async () => {
+    mockApi({ 'GET /api/invites/old': () => ({ status: 410, json: { error: 'invite_invalid' } }) });
+    await renderWithI18n(<AcceptInvitePage token="old" onAccepted={vi.fn()} />);
+    expect(await screen.findByRole('link', { name: 'Go to the sign-in page' })).toHaveAttribute(
+      'href',
+      '/',
+    );
   });
 });

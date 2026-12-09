@@ -205,6 +205,7 @@ describe('AuthGate invitations', () => {
     });
     await renderWithI18n(<AuthGate browserLocale="en" />);
     expect(await screen.findByRole('heading', { name: 'Join Acme' })).toBeInTheDocument();
-    expect(calls.map((c) => c.path)).toEqual(['/api/invites/tok123']);
+    // The public strategy list is fine; /api/me (the session check) is never called.
+    expect(calls.map((c) => c.path)).toEqual(['/api/invites/tok123', '/api/auth/strategies']);
   });
 });

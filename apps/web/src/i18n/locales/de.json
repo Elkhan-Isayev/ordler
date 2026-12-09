@@ -561,7 +561,11 @@
     "password": "Passwort",
     "passwordConfirm": "Passwort wiederholen",
     "submit": "Beitreten",
-    "invalid": "Dieser Einladungslink ist ungültig oder abgelaufen. Bitte deinen Administrator um einen neuen."
+    "invalid": "Dieser Einladungslink ist ungültig oder abgelaufen. Wenn Ihr Unternehmen sich mit Google oder einem anderen Anbieter anmeldet, melden Sie sich einfach dort an; andernfalls bitten Sie Ihre Administration um einen neuen Link.",
+    "providerHint": "Melden Sie sich mit dem Konto von {email} an.",
+    "orPassword": "oder legen Sie ein Passwort fest",
+    "subtitleProvider": "Sie wurden als {email} eingeladen.",
+    "toSignIn": "Zur Anmeldeseite"
   },
   "database": {
     "setupTitle": "Datenbank verbinden",
